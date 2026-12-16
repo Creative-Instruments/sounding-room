@@ -8,9 +8,11 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from soundingroom import mcp_server
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "soundingroom" / "mcp_server.py"
+SCRIPT = Path(mcp_server.__file__)
+UNIFIED_ENTRY = ("-m", "soundingroom", "mcp")
 RUNNER = "soundingroom_run_isolated_workers"
 KEY_NAMES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "APIFY_TOKEN")
 SKILLS = {
@@ -92,7 +94,8 @@ class MCPConformance(unittest.TestCase):
         self.outside.mkdir()
         self.env = {
             key: value for key, value in os.environ.items()
-            if key not in (*KEY_NAMES, "SOUNDINGROOM_ALLOW_API_RUNNER", "SUM_REPO",
+            if key not in (*KEY_NAMES, "SOUNDINGROOM_ROOT", "SOUNDINGROOM_ALLOW_API_RUNNER", "SUM_REPO",
+                           "SOUNDINGROOM_SUM_REPO",
                            "SOUNDINGROOM_SUM_MODEL_PATH", "SOUNDINGROOM_SSR_MODEL_PATH")
         }
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -248,9 +251,10 @@ class MCPConformance(unittest.TestCase):
         invalid = self.process(options=("--repo-root", str(self.outside)))
         self.assertEqual(invalid.returncode, 2)
         self.assertIn(b"must contain a skills/ directory", invalid.stderr)
-        [ping] = self.exchange(request("ping"), cwd=ROOT, entry=[
-            "-c", "from soundingroom.mcp_server import main; raise SystemExit(main())",
-        ])
+        redirected = self.process(env={**self.env, "SOUNDINGROOM_ROOT": str(self.outside)})
+        self.assertEqual(redirected.returncode, 2)
+        self.assertIn(b"must contain a skills/ directory", redirected.stderr)
+        [ping] = self.exchange(request("ping"), cwd=ROOT, entry=UNIFIED_ENTRY)
         self.assertEqual(ping["result"], {})
 
     def test_doctor_and_skill_registry(self):
@@ -441,7 +445,12 @@ class MCPConformance(unittest.TestCase):
         result = self.call("soundingroom_run_content_saliency", {
             **args, "provider": "sum", "sum_repo": "checkout",
         }, expect_error=True)
-        self.assertIn("operator must configure SUM_REPO", result["error"])
+        self.assertIn("operator must configure SOUNDINGROOM_SUM_REPO", result["error"])
+        result = self.call("soundingroom_run_content_saliency", {
+            **args, "provider": "sum", "sum_repo": "legacy-checkout",
+        }, env={**self.env, "SOUNDINGROOM_SUM_REPO": str(self.workspace / "checkout"),
+                "SUM_REPO": str(self.workspace / "legacy-checkout")}, expect_error=True)
+        self.assertIn("must match the server operator's SOUNDINGROOM_SUM_REPO", result["error"])
 
     def test_worker_requires_both_opt_ins_and_delegates_dry_run(self):
         enabled = {**self.env, "SOUNDINGROOM_ALLOW_API_RUNNER": "1"}
@@ -454,10 +463,11 @@ class MCPConformance(unittest.TestCase):
                 self.assertIn("SOUNDINGROOM_ALLOW_API_RUNNER=1", result["error"])
         options = ("--allow-network-llm",)
         [catalog] = self.exchange(request("tools/list"), options=options, env=enabled)
-        self.assertIn(RUNNER, {tool["name"] for tool in catalog["result"]["tools"]})
+        names = {tool["name"] for tool in catalog["result"]["tools"]}
+        self.assertEqual(len(names), 20)
+        self.assertIn(RUNNER, names)
         jobs = self.write_json("jobs.json", [{"job_id": "job-1", "question": "When would you volunteer?"}])
         (self.workspace / "prompt.txt").write_text("Return one simulated reaction as JSON.", encoding="utf-8")
-        present = SCRIPT.with_name("runner.py").is_file()
         args = {
             "jobs_path": jobs.name, "prompt_path": "prompt.txt", "output_path": "reactions.jsonl",
             "model": "fictional-model", "provider": "openai", "dry_run": True,
@@ -465,12 +475,11 @@ class MCPConformance(unittest.TestCase):
         blocked = self.call(RUNNER, {**args, "output_path": str(self.outside / "reactions.jsonl")},
                             expect_error=True, options=options, env=enabled)
         self.assertIn("outside", blocked["error"])
-        result = self.call(RUNNER, args, expect_error=not present, options=options, env=enabled)
-        if present:
-            self.assertEqual(result["job_count"], 1)
-            self.assertTrue(result["dry_run"])
-        else:
-            self.assertIn("runner is unavailable", result["error"])
+        for entry, env in (([str(SCRIPT)], enabled), (UNIFIED_ENTRY, {**enabled, "PYTHONPATH": str(ROOT)})):
+            with self.subTest(entry=entry):
+                result = self.call(RUNNER, args, options=options, env=env, entry=entry)
+                self.assertEqual(result["job_count"], 1)
+                self.assertTrue(result["dry_run"])
         self.assertFalse((self.workspace / "reactions.jsonl").exists())
 
     def test_subprocess_output_is_bounded_and_secrets_are_redacted(self):

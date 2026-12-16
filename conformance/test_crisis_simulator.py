@@ -969,7 +969,7 @@ class ReportTests(FileCase):
 
     def test_offline_report_embeds_shared_fonts_and_open_font_licenses(self):
         import base64
-        import soundingroom
+        import soundingroom_chrome as soundingroom
 
         report = renderer.render(complete(gm.initialize(BRIEF, ROSTER["profiles"], "pulse")))
         self.assertEqual(soundingroom.ASSETS, ROOT / "skills/ask-the-panel/assets")

@@ -2,7 +2,7 @@
   "claude_desktop_deterministic": {
     "mcpServers": {
       "soundingroom": {
-        "command": "python3",
+        "command": "/path/to/python3",
         "args": ["-m", "soundingroom", "mcp", "--workspace-root", "/path/to/agency-runs"],
         "env": {
           "PYTHONPATH": "/path/to/sounding-room"
@@ -19,7 +19,7 @@
     }
   },
   "agency_platform_headless_byo_api": {
-    "_note": "Remove this note before passing the launch settings to your MCP client. Have your backend resolve the secret placeholder at launch and pass it to the child process environment. Never hardcode API keys in committed JSON.",
+    "_note": "Remove this note before passing the launch settings to your MCP client. Both the launch flag and environment opt-in are required for the worker tool. Resolve the secret placeholder at launch and pass the credential to the child process environment.",
     "command": "soundingroom-mcp",
     "args": ["--workspace-root", "/path/to/agency-runs", "--allow-network-llm"],
     "env": {

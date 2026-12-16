@@ -17,7 +17,7 @@ from focus_group_lib import SKILLS, STANCES, SUMMARY_VERSION, mapping, read_json
 import sys
 
 sys.path.insert(0, str(SKILLS))
-import soundingroom
+import soundingroom_chrome as soundingroom
 
 LABELS = {
     "held_firm": "Held their view",

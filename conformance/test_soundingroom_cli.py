@@ -115,7 +115,8 @@ class EnvironmentTests(unittest.TestCase):
     def test_defaults_and_invalid_setup_targets(self):
         with TemporaryDirectory() as directory, patch.dict(os.environ, {"HOME": directory}):
             root = Path(directory).resolve()
-            report = setup(["all"], dry_run=True)
+            with patch("soundingroom.setup_extras.sys.version_info", (3, 12)):
+                report = setup(["all"], dry_run=True)
             self.assertEqual(Path(report["venv"]), root / ".soundingroom/venv")
             self.assertEqual(report["modules"], ["sum", "ssr", "duckdb", "concordia", "excel"])
             with self.assertRaisesRegex(ValueError, "already exists"):
@@ -129,6 +130,13 @@ class EnvironmentTests(unittest.TestCase):
             setup(["duckdb,any-package"], dry_run=True)
         with self.assertRaisesRegex(ValueError, "outside"):
             setup(["duckdb"], venv=ROOT, dry_run=True)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            setup(["duckdb"], venv=ROOT / "power-venv", dry_run=True)
+        with TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "outside"):
+            setup(["sum"], venv=Path(directory) / "venv", sum_dir=ROOT / "SUM", dry_run=True)
+        with TemporaryDirectory() as directory, patch("soundingroom.setup_extras.sys.version_info", (3, 11)):
+            with self.assertRaisesRegex(ValueError, "Python 3.12"):
+                setup(["concordia"], venv=Path(directory) / "venv", dry_run=True)
 
     def test_install_verifies_the_venv_before_pip_and_runs_doctor(self):
         with TemporaryDirectory() as directory:
@@ -153,6 +161,13 @@ class EnvironmentTests(unittest.TestCase):
                 execute.return_value.stdout = str(target.parent)
                 with self.assertRaisesRegex(ValueError, "does not run inside"):
                     setup(["duckdb"], venv=target)
+                self.assertEqual(execute.call_count, 1)
+                doctor.assert_not_called()
+
+                execute.reset_mock()
+                execute.return_value = SimpleNamespace(returncode=3, stdout=str(target))
+                with self.assertRaisesRegex(ValueError, "Concordia requires Python 3.12"):
+                    setup(["concordia"], venv=target)
                 self.assertEqual(execute.call_count, 1)
                 doctor.assert_not_called()
 

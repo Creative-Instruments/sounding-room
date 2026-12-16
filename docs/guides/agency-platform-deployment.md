@@ -7,7 +7,7 @@ Start with the plugin for team-led studies. Add the CLI for repeatable jobs or t
 | Layer | Responsibility |
 | --- | --- |
 | Deterministic Python core | Plans runs and isolates per-seat context packets. The standard-library workflows handle the Audience Data Lab privacy boundary and CRM aggregation, transcript identifier scrubbing, iterative proportional fitting (IPF) against supplied US Census or American Community Survey (ACS) margins, response validation, aggregation, scoring, and HTML rendering. The core also binds and checks attention overlays after the required reaction and approval steps. Local SUM inference uses a separate dependency stack. |
-| Isolated LLM workers | Generate one reaction per scoped job in a fresh model context. Use the team’s existing Claude Desktop/Cowork, Claude Code, Codex, or Gemini CLI harness, the opt-in `soundingroom run-workers --allow-network-llm` runner, or your own LLM router. Your dispatch layer must follow the selected skill’s packet, prompt, and response contract. |
+| Isolated LLM workers | Generate one reaction per scoped job in a fresh model context. Use the team’s existing Claude Desktop/Cowork, Claude Code, Codex, or Gemini CLI harness, the text-only `soundingroom run-workers --allow-network-llm` runner, or your own LLM router. Your dispatch layer must follow the selected skill’s packet, prompt, and response contract. |
 
 The reports are self-contained HTML with embedded assets. Open them offline for interactive review or use the browser’s print dialog to save a PDF for stakeholders. See [how SoundingRoom’s skills fit together](../how-it-works.md).
 
@@ -48,7 +48,7 @@ Check package and run permissions before sharing. Keep raw CRM exports in a rest
 
 ## Level 2 — Install the CLI and power modules
 
-Use a local checkout of the SoundingRoom release. Choose Python 3.12 or newer when using Concordia.
+Use a local checkout of the SoundingRoom release with Python 3.11 or newer. Choose Python 3.12 or newer when using Concordia.
 
 ```bash
 cd /path/to/sounding-room
@@ -63,19 +63,20 @@ soundingroom setup --with ssr,duckdb,concordia --dry-run
 soundingroom setup --with ssr,duckdb,concordia --venv "$HOME/.soundingroom/venv"
 ```
 
-Pass a comma-separated module list to `--with`. Use `--with all` to request the installable modules in one setup. Editable installs are convenient for local development. The module entry point `python3 -m soundingroom` runs directly from the checkout with zero extra dependencies for the core. Keep power dependencies in an external virtual environment such as `$HOME/.soundingroom/venv` so the plugin stays portable and the optional packages can be maintained separately. For commands that need those packages, use that environment’s interpreter. From the checkout, check it with `"$HOME/.soundingroom/venv/bin/python" -m soundingroom doctor`.
+Pass a comma-separated list to `--with` or repeat the flag. The supported names are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, and `all`. The `all` option selects all five modules. Add `--json` for a machine-readable setup plan or result. The module entry point `python3 -m soundingroom` runs directly from the checkout with zero extra dependencies for the core. Keep power dependencies in an external virtual environment such as `$HOME/.soundingroom/venv` so the plugin stays portable and the optional packages can be maintained separately. For commands that need those packages, use that environment’s interpreter. From the checkout, check it with `"$HOME/.soundingroom/venv/bin/python" -m soundingroom doctor`, or inspect that environment from the main CLI with `soundingroom doctor --venv "$HOME/.soundingroom/venv" --json`.
 
 | Power module | Setup | Verify before use |
 | --- | --- | --- |
-| Attention heatmaps | `soundingroom setup --with sum --sum-dir "$HOME/.soundingroom/SUM"` for SUM and its PyTorch stack. For an import-only deployment, use a documented provider’s overlay. | Generate an overlay against a fictional PNG on the target hardware, or import one for the exact original. Check the run’s image bindings and timestamps before rendering. |
+| Attention heatmaps | `soundingroom setup --with sum --sum-dir "$HOME/.soundingroom/SUM"` gets the SUM checkout and installs PyTorch, torchvision, and Pillow. Complete the upstream inference dependencies and provision model weights separately. For an import-only deployment, use a documented provider’s overlay. | Generate an overlay against a fictional PNG on the target hardware, or import one for the exact original. Check the run’s image bindings and timestamps before rendering. |
 | Live audience and social discovery | Connect Apify MCP or Last30Days in the host running Audience Panel Builder. These are host integrations. | Verify `run_apify_actor` or `run_last30days_export` in the capability inventory. Check that the selected route produces an approved, normalizable JSON export. |
 | Verbatim voicebanks and US consumer raking | Use the local standard-library scripts. Add `soundingroom setup --with duckdb` for Nemotron-Personas-USA Parquet lookup. | Review candidate excerpts for residual identifiers. Check IPF convergence, thin or unmatched cells, effective sample size, and the scope of the input margins. |
 | Semantic Similarity Rating (SSR) | `soundingroom setup --with ssr` installs `sentence-transformers` and `numpy`. Provision a local `all-MiniLM-L6-v2` model before running dense scoring. | Score a fixture with the local model and verify the intent distributions in the results JSON. |
 | DeepMind Concordia 2.4 crisis power mode | `soundingroom setup --with concordia` provisions `gdm-concordia>=2.4,<3.0` and its dependencies. | Run the Concordia planner with `--plan-only` and check the text and embedding call budget. Run `--dry-run` to produce fixture output without contacting providers. |
+| Excel workbook input | `soundingroom setup --with excel` installs `openpyxl`. | Run the relevant data intake with a fictional workbook. |
 
 ### Attention heatmaps with SUM or imported overlays
 
-Follow the upstream PyTorch and platform instructions for your SUM checkout. Place `sum_model.pth` at `$HOME/.soundingroom/SUM/net/pre_trained_weights/sum_model.pth` for the local inference route. Use condition `3` for landing pages, product UI, and layout-led content. Use `2` for commercial imagery, such as product, offer, ad, or Social & PR imagery. [SUM installation and weights](https://github.com/Arhosseini77/SUM#pre-trained-weights).
+Follow the upstream inference instructions for your platform. Place `sum_model.pth` at `$HOME/.soundingroom/SUM/net/pre_trained_weights/sum_model.pth` for the local checkpoint route. Point `soundingroom doctor` at a custom checkout using `--sum-repo` or `SOUNDINGROOM_SUM_REPO`. Use condition `3` for landing pages, product UI, and layout-led content. Use `2` for commercial imagery, such as product, offer, ad, or Social & PR imagery. [SUM installation and weights](https://github.com/Arhosseini77/SUM#pre-trained-weights).
 
 Set the intended focal area up front. In Content Simulator, collect all reactions, including Public Ripple when enabled, before generating or importing heatmaps. In Ad Testing Lab, finish reactions and finalist scoring and approve the finalist roster before revealing the required overlays. Keep overlays and attention metadata out of worker prompts. Use heatmaps to diagnose predicted visual prominence. The accepted reaction records determine the simulation scores and rankings. See the [Ad Testing Lab attention contract](../../skills/audience-ad-testing-lab/references/visual-attention-saliency.md) and [Content Simulator workflow](../../skills/content-simulator/SKILL.md).
 
@@ -116,8 +117,9 @@ The native Game Master runs in the plugin using the host’s LLM. To use Concord
 | `ask`, `focus-group`, `simulate`, `crisis` | Run the deterministic steps for feedback, moderated discussions, content tests, and crisis rehearsals. |
 | `ads`, `outcomes` | Use Ad Testing Lab and its real-world outcome preparation tools. |
 | `run-workers` | Dispatch scoped jobs to the selected API provider after operator opt-in. |
+| `mcp` | Start the stdio server or inspect its tool catalog. |
 
-From Node, Python, Go, a Slack bot, an n8n workflow, or a Docker job, spawn the CLI with an argument array. Run it with a known checkout and one directory per run. Use `soundingroom --help` and `soundingroom <family> --help` to find supported operations. Check exit codes and validate output files before handing them to the next stage or displaying them in your portal.
+From Node, Python, Go, a Slack bot, an n8n workflow, or a Docker job, spawn the CLI with an argument array. Run it with a known checkout and one directory per run. Use `soundingroom --version` for the CLI version, `soundingroom skills --json` for machine-readable skill discovery, and `soundingroom <family> --list` for the routed actions and script paths. Run `soundingroom <family> <action> --help` for the underlying script’s flags. If the CLI and skill files are in separate locations, point `SOUNDINGROOM_ROOT` at the skill checkout. Check exit codes and validate output files before handing them to the next stage or displaying them in your portal.
 
 Each workflow has versioned inputs and outputs. For a Content Simulator integration, use the following file contract. See [Content Simulator schemas](../../skills/content-simulator/references/contracts.md) and the [supported output files](../reference/outputs-and-files.md).
 
@@ -127,19 +129,19 @@ Each workflow has versioned inputs and outputs. For a Content Simulator integrat
 | Collect reactions | The approved job list and the workflow prompt. Send each worker only its scoped packet. | `round1-responses.jsonl` with one JSON object per line. Stamp responses with a timezone-aware `collected_at` for heatmap sequencing. If Public Ripple is enabled, repeat planning and dispatch for `round2-ripple-jobs.json` and `round2-responses.jsonl`. |
 | Aggregate and render | The frozen plan, accepted response records, and validated overlay index if used | `simulation-results.json` and a self-contained `simulation-readout.html`. |
 
-For a text-only run, the underlying scripts make the file boundaries easy to verify. Run the planner, review its planned calls, then collect the responses using the workflow’s worker prompt. Resume with aggregation once the response file is present.
+For a text-only run, use the `simulate` CLI family. Run the planner, review its planned calls, then collect the responses using the workflow’s worker prompt. Resume with aggregation once the response file is present.
 
 ```bash
 cd /path/to/sounding-room
 run_dir=/path/to/agency-runs/run-001
 
-python3 skills/content-simulator/scripts/plan_simulation.py \
+soundingroom simulate plan \
   --request "$run_dir/simulation-request.json" --output-dir "$run_dir"
 
 # Run the approved worker jobs and save $run_dir/round1-responses.jsonl here.
 
-python3 skills/content-simulator/scripts/aggregate_simulation.py --run-dir "$run_dir"
-python3 skills/content-simulator/scripts/render_simulation_html.py \
+soundingroom simulate aggregate --run-dir "$run_dir"
+soundingroom simulate render \
   --run-dir "$run_dir" --output "$run_dir/simulation-readout.html"
 ```
 
@@ -166,21 +168,46 @@ soundingroom run-workers \
   --allow-network-llm
 ```
 
+Use `--dry-run --json` to validate the inputs without dispatching or writing responses. Use `--max-workers` to cap concurrency and `--timeout` to set the timeout for each provider request in seconds. The runner sends text, including captions present in the job packets. Use a vision-capable host with the original assets for reactions to visual material.
+
 Start a fresh provider request per job. Supply only the scoped persona context and approved material for that job. Keep full plans, variant identity maps, credentials, and other workers’ responses outside the request. A staged workflow can include its own approved public signals in the packet. Return validated records to the workflow’s next step. Keep secrets out of arguments, prompts, result files, and logs. Record the run ID, stage, job count, and exit status without dumping process environments, request headers, or worker payloads.
 
 ### Pattern C — Thin local or self-hosted MCP server
 
-The standard-library MCP server runs over stdio. From the checkout, start it with `python3 -m soundingroom mcp --workspace-root /path/to/agency-runs` without installing extra packages. The installed entry points are `soundingroom mcp` and `soundingroom-mcp`. An agency backend can launch it as a child process using its own MCP client.
+The standard-library MCP server runs over stdio. From the checkout, start it with `python3 -m soundingroom mcp --workspace-root /path/to/agency-runs` without installing extra packages. The installed entry points `soundingroom mcp` and `soundingroom-mcp` accept the same flags. Use `--repo-root` or `SOUNDINGROOM_ROOT` to point at a separate plugin checkout, `--list-tools` to inspect the JSON catalog, and `--version` to show the server version. An agency backend can launch it as a child process using its own MCP client.
 
-The tool surface covers deterministic planning, transcript scrubbing, consumer raking, isolated context packets, attention heatmap processing, aggregation, and HTML rendering. Read-only resources expose skills and guides. Start with `tools/list` and `resources/list` in the host. Check the runtime with `soundingroom_doctor`. Representative workflow tools include `soundingroom_scrub_transcript`, `soundingroom_focus_group_packet`, and `soundingroom_run_content_saliency`. A tool that invokes an external provider or an installed power module still needs the underlying provider or module.
+The MCP catalog exposes **19 tools by default** and **20 with both worker opt-ins**. Start with `tools/list` for input schemas and `resources/list` for available documentation.
 
-Set `--workspace-root` to a dedicated run directory or a client-specific workspace. Tool file paths are confined to that root. In a shared platform, launch with a separate root per client or job and restrict the service account’s filesystem permissions. Keep unrelated files and secrets outside that root. `soundingroom_run_isolated_workers` is disabled by default. Enabling it through MCP requires **both** `--allow-network-llm` on the server launch command and `SOUNDINGROOM_ALLOW_API_RUNNER=1` in the server environment. Credentials belong in the child process environment via your secret manager.
+| Workflow | Tool names |
+| --- | --- |
+| Runtime and discovery | `soundingroom_doctor`, `soundingroom_list_skills`, `soundingroom_mode_doctor` |
+| Panel research | `soundingroom_scrub_transcript`, `soundingroom_rake_consumer_panel` |
+| Content Simulator | `soundingroom_plan_content_sim`, `soundingroom_run_content_saliency`, `soundingroom_aggregate_content_sim`, `soundingroom_render_content_html` |
+| Ask the Panel | `soundingroom_plan_ask_panel`, `soundingroom_aggregate_ask_panel`, `soundingroom_render_ask_html` |
+| Focus Group Moderator | `soundingroom_plan_focus_group`, `soundingroom_focus_group_packet`, `soundingroom_aggregate_focus_group`, `soundingroom_render_focus_group_html` |
+| Crisis Simulator | `soundingroom_plan_crisis`, `soundingroom_aggregate_crisis`, `soundingroom_render_crisis_html` |
+| API worker runner | `soundingroom_run_isolated_workers` with both opt-ins |
+
+Use `resources/read` with `soundingroom://docs/agency-platform-deployment`, `soundingroom://docs/how-it-works`, or one of the ten skill URIs in the form `soundingroom://skills/<skill-slug>/SKILL.md`, such as `soundingroom://skills/content-simulator/SKILL.md`.
+
+Set `--workspace-root` to an existing run directory or a client-specific workspace. Repeat it to allow extra roots, for example a read-only model directory. Omitting it leaves tool paths without a workspace restriction. In a shared platform, launch with a separate root per client or job and restrict the service account’s filesystem permissions. Keep unrelated files and secrets outside those roots. `soundingroom_run_isolated_workers` is disabled by default. Enabling it through MCP requires **both** `--allow-network-llm` on the server launch command and `SOUNDINGROOM_ALLOW_API_RUNNER=1` in the server environment. Credentials belong in the child process environment via your secret manager.
+
+| Operator setting | Purpose |
+| --- | --- |
+| `SOUNDINGROOM_SUM_REPO` | Local SUM checkout allowed for inference. The server also accepts the legacy `SUM_REPO` setting when this variable is unset. |
+| `SOUNDINGROOM_SUM_MODEL_PATH` | Optional local model directory for SUM’s `from_pretrained` input. |
+| `SOUNDINGROOM_SSR_MODEL_PATH` | Local embedding model directory for dense SSR. |
+| `SOUNDINGROOM_ALLOW_API_RUNNER=1` | Environment opt-in for the MCP worker tool. Pass `--allow-network-llm` as well. |
+
+Keep configured checkout and model paths inside the allowlisted workspace roots. Launch the server with the Python interpreter that has the required optional modules. Local SUM and SSR model inputs must match the operator’s configured directories.
+
+The stdio server handles one request at a time. The worker tool returns when the batch completes or fails, and its timeout applies per provider call. For long batches, run the CLI worker separately from the server that handles interactive tools.
 
 Copy the named scenario from [MCP client configs](../examples/mcp-client-configs.json) and replace placeholder paths with absolute paths. Use absolute executable paths if the GUI or service cannot find the commands on its `PATH`.
 
 | Host | What to copy |
 | --- | --- |
-| Claude Desktop | Copy `claude_desktop_deterministic` into `claude_desktop_config.json`, merging its `mcpServers` entry into the existing object if present. It starts `python3 -m soundingroom mcp` with `PYTHONPATH` pointing at the release checkout. Fully restart Desktop after the edit. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#claude-desktop). |
+| Claude Desktop | Copy `claude_desktop_deterministic` into `claude_desktop_config.json`, merging its `mcpServers` entry into the existing object if present. Set the command to an absolute path to Python 3.11 or newer. It starts `-m soundingroom mcp` with `PYTHONPATH` pointing at the release checkout. Fully restart Desktop after the edit. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#claude-desktop). |
 | Cursor | Copy `cursor_project_mcp` into `.cursor/mcp.json` and point it at the installed `soundingroom-mcp` executable. It launches with a workspace root and no network LLM opt-in. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#cursor). |
 | Agency backend | Use the launch fields from `agency_platform_headless_byo_api` and remove `_note`. Your backend resolves `${ANTHROPIC_API_KEY}` through its secret manager before spawning the server. For deterministic-only deployments, use the Cursor launch settings with the backend’s own workspace root. |
 

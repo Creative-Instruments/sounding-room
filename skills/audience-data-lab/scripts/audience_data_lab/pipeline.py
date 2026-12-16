@@ -16,7 +16,7 @@ import sys
 _SKILLS = str(Path(__file__).resolve().parents[3])
 if _SKILLS not in sys.path:
     sys.path.insert(0, _SKILLS)
-import soundingroom  # noqa: E402
+import soundingroom_chrome as soundingroom  # noqa: E402
 
 from .common import (
     ContractError,

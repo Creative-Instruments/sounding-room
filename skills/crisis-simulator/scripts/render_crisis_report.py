@@ -14,7 +14,7 @@ import sys
 _SKILLS = str(Path(__file__).resolve().parents[2])
 if _SKILLS not in sys.path:
     sys.path.insert(0, _SKILLS)
-import soundingroom  # noqa: E402
+import soundingroom_chrome as soundingroom  # noqa: E402
 
 import crisis_game_master as crisis
 

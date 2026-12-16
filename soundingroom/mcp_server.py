@@ -184,7 +184,7 @@ TOOLS = {
             "responses": read_path("--responses", required=True, repeated=True),
             "overlays": argument("--overlay", repeated=True, path="overlay",
                                  description="Imported PNGs as VARIANT_ID[:POSITION]=PATH."),
-            "sum_repo": read_path("--sum-repo", description="Must match the server operator's configured SUM_REPO."),
+            "sum_repo": read_path("--sum-repo", description="Must match the operator's configured SOUNDINGROOM_SUM_REPO."),
             "from_pretrained": read_path("--from-pretrained", description="Local model configured as SOUNDINGROOM_SUM_MODEL_PATH."),
             "image_timeout_seconds": argument("--timeout", kind="number", minimum=1, maximum=MAX_TIMEOUT),
         },
@@ -270,7 +270,7 @@ TOOLS = {
         {"input": read_path("--input", required=True), "output": write_path("--output", required=True)},
     ),
     RUNNER_NAME: Tool(
-        "Run isolated workers with the server operator's configured LLM API key.",
+        "Run isolated text workers with the server operator's configured LLM API key.",
         {
             "jobs_path": read_path(required=True), "prompt_path": read_path(required=True),
             "output_path": write_path(required=True),
@@ -442,8 +442,12 @@ class Server:
         self.redactor = Redactor()
         self.model_paths = {
             name: Path(value).expanduser().resolve()
-            for name in ("SUM_REPO", "SOUNDINGROOM_SUM_MODEL_PATH", "SOUNDINGROOM_SSR_MODEL_PATH")
-            if (value := os.environ.get(name))
+            for name, value in {
+                "SOUNDINGROOM_SUM_REPO": os.environ.get("SOUNDINGROOM_SUM_REPO") or os.environ.get("SUM_REPO"),
+                "SOUNDINGROOM_SUM_MODEL_PATH": os.environ.get("SOUNDINGROOM_SUM_MODEL_PATH"),
+                "SOUNDINGROOM_SSR_MODEL_PATH": os.environ.get("SOUNDINGROOM_SSR_MODEL_PATH"),
+            }.items()
+            if value
         }
 
     @property
@@ -490,10 +494,8 @@ class Server:
     def doctor(self):
         modules = {name: importlib.util.find_spec(name) is not None
                    for name in ("torch", "duckdb", "sentence_transformers", "concordia", "openpyxl")}
-        sum_repo = os.environ.get("SUM_REPO")
-        modules["sum"] = modules["torch"] and bool(
-            sum_repo and (Path(sum_repo).expanduser() / "inference.py").is_file()
-        )
+        sum_repo = self.model_paths.get("SOUNDINGROOM_SUM_REPO")
+        modules["sum"] = modules["torch"] and sum_repo is not None and (sum_repo / "inference.py").is_file()
         skills = {slug: (self.repo / "skills" / slug / "SKILL.md").is_file()
                   for slug in SKILLS.values()}
         agents = {AGENT: (self.repo / "agents" / f"{AGENT}.md").is_file()}
@@ -653,11 +655,11 @@ class Server:
             self.path(f"{args['state']}.lock", write=True)
         if name == "soundingroom_run_content_saliency" and args["provider"] == "sum":
             # SUM executes inference.py, so a client may only select the operator's checkout.
-            trusted = self.model_paths.get("SUM_REPO")
+            trusted = self.model_paths.get("SOUNDINGROOM_SUM_REPO")
             if trusted is None:
-                raise InvalidParams("The server operator must configure SUM_REPO before using SUM.")
+                raise InvalidParams("The server operator must configure SOUNDINGROOM_SUM_REPO before using SUM.")
             if args.get("sum_repo", trusted) != trusted:
-                raise InvalidParams("The SUM checkout must match the server operator's SUM_REPO.")
+                raise InvalidParams("The SUM checkout must match the server operator's SOUNDINGROOM_SUM_REPO.")
             args["sum_repo"] = self.path(str(trusted))
             inference = self.path(str(trusted / "inference.py"))
             if not inference.is_relative_to(trusted):
@@ -887,7 +889,8 @@ def main(argv=None) -> int:
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--workspace-root", type=Path, action="append", default=[],
                         help="Allowed workspace directory. Repeat to allow additional roots.")
-    parser.add_argument("--repo-root", type=Path, default=PACKAGE_ROOT, help="SoundingRoom plugin directory.")
+    parser.add_argument("--repo-root", type=Path, default=os.environ.get("SOUNDINGROOM_ROOT") or PACKAGE_ROOT,
+                        help="SoundingRoom plugin directory. Defaults to SOUNDINGROOM_ROOT or the checkout.")
     parser.add_argument("--allow-network-llm", action="store_true", help="Opt in to the isolated API worker tool.")
     parser.add_argument("--list-tools", action="store_true", help="Print the available tools and exit.")
     parser.add_argument("--version", action="store_true", help="Print the server version and exit.")

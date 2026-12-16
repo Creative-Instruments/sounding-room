@@ -105,6 +105,7 @@ jobs:
           python3 -m compileall -q skills/audience-panel-builder/scripts/experimental_persona_calibration_oracle
           python3 -m compileall -q skills/real-world-outcome-data-prep/scripts
           python3 -m compileall -q skills/ask-the-panel/scripts skills/content-simulator/scripts skills/crisis-simulator/scripts skills/soundingroom-mode/scripts
+          python3 -m py_compile soundingroom/*.py skills/soundingroom_chrome.py
           python3 -m py_compile conformance/ci_fast_validation.py
 
       - name: Validate JSON manifests

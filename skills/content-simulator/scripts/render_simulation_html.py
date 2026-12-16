@@ -21,7 +21,7 @@ from typing import Any, Mapping, Sequence
 _SKILLS = str(Path(__file__).resolve().parents[2])
 if _SKILLS not in sys.path:
     sys.path.insert(0, _SKILLS)
-import soundingroom  # noqa: E402
+import soundingroom_chrome as soundingroom  # noqa: E402
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:

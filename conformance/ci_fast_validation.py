@@ -43,6 +43,8 @@ PARTITIONS: dict[str, tuple[str, ...]] = {
         "conformance.test_focus_group_moderator",
         "conformance.test_soundingroom_help",
         "conformance.test_soundingroom_mode",
+        "conformance.test_soundingroom_cli",
+        "conformance.test_soundingroom_mcp",
     ),
     "outcome-release": (
         "conformance.test_real_world_outcome_data_prep_contracts",
@@ -75,7 +77,7 @@ PARTITIONS: dict[str, tuple[str, ...]] = {
 EXPECTED_TEST_COUNTS = {
     "workflow-contracts": 3,
     "smoke": 82,
-    "sounding-room-skills": 187,
+    "sounding-room-skills": 235,
     "outcome-release": 361,
     "calibration-engine-and-evaluation": 183,
     "calibration-contracts-and-lifecycle": 86,

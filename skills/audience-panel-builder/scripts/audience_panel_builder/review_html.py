@@ -41,7 +41,7 @@ def render_dashboard_panel_review_html(
     skills = str(Path(__file__).resolve().parents[3])
     if skills not in sys.path:
         sys.path.insert(0, skills)
-    import soundingroom
+    import soundingroom_chrome as soundingroom
 
     research = panel["persona_research"]
     provisional = research["status"] == "provisional_no_research"

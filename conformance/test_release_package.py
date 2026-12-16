@@ -7,9 +7,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import zipfile
 
+from soundingroom import __version__
+from soundingroom.mcp_server import VERSION as MCP_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".github" / "scripts" / "build_release_package.py"
@@ -48,7 +51,11 @@ class ReleasePackageTests(unittest.TestCase):
             )
 
             manifest = json.loads((ROOT / MODULE.MANIFEST_PATH).read_text(encoding="utf-8"))
-            self.assertEqual("2.1.0", manifest["release_version"])
+            self.assertEqual("2.2.0", manifest["release_version"])
+            project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+            self.assertEqual(manifest["release_version"], project["version"])
+            self.assertEqual(manifest["release_version"], __version__)
+            self.assertEqual(manifest["release_version"], MCP_VERSION)
             expected = sorted({*manifest["files"], "README.md", MODULE.MANIFEST_PATH.as_posix()})
             extracted = Path(second) / "extracted"
             with zipfile.ZipFile(archive_one) as archive:
@@ -58,6 +65,12 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertIn(".codex-plugin/plugin.json", archive.namelist())
                 for upgrade_file in (
                     "agents/soundingroom-agent.md",
+                    "pyproject.toml",
+                    "soundingroom/cli.py",
+                    "soundingroom/mcp_server.py",
+                    "skills/soundingroom_chrome.py",
+                    "docs/guides/agency-platform-deployment.md",
+                    "docs/examples/mcp-client-configs.json",
                     "skills/soundingroom-mode/scripts/soundingroom_session.py",
                     "skills/soundingroom-mode/playbooks/moderated-focus-group.md",
                     "skills/focus-group-moderator/scripts/render_focus_group_html.py",

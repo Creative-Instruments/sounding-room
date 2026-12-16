@@ -166,9 +166,9 @@ class RealWorldOutcomeDataPrepSkillContractTests(unittest.TestCase):
         self.assertIn("./skills/focus-group-moderator", plugin["skills"])
         self.assertEqual(10, len(plugin["skills"]))
         for path, expected_version in (
-            (".claude-plugin/plugin.json", "2.1.0"),
-            (".codex-plugin/plugin.json", "2.1.0"),
-            ("gemini-extension.json", "2.1.0"),
+            (".claude-plugin/plugin.json", "2.2.0"),
+            (".codex-plugin/plugin.json", "2.2.0"),
+            ("gemini-extension.json", "2.2.0"),
         ):
             self.assertEqual(expected_version, json_document(path)["version"])
 

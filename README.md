@@ -166,6 +166,19 @@ gemini extensions install https://github.com/Creative-Instruments/sounding-room
 
 ---
 
+## Agency Platform Deployment, Unified CLI & MCP Server
+
+Use the CLI to run SoundingRoom workflows from scripts or a job queue. Use the stdio MCP server to expose local tools and documentation to an MCP client. Run these commands from a release checkout with Python 3.12 or newer for the Concordia setup example.
+
+```bash
+python3 -m soundingroom doctor
+pip install -e .
+soundingroom setup --with ssr,duckdb,concordia --dry-run
+soundingroom mcp --workspace-root /path/to/agency-runs
+```
+
+Drop `--dry-run` when you are ready to install the selected optional modules. The MCP worker tool requires explicit network opt-ins. See the [agency platform deployment guide](docs/guides/agency-platform-deployment.md) and [MCP client configs](docs/examples/mcp-client-configs.json).
+
 ## Optional Concordia 2.4 power mode (Crisis Simulator)
 
 Crisis Simulator works out of the box with its built-in **Native Game Master** (zero extra API keys). For multi-agent social memory and persistent stakeholder state powered by **DeepMind Concordia 2.4**, create a Python 3.12+ virtual environment from a local checkout and install the optional dependencies:

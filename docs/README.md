@@ -39,6 +39,8 @@ SoundingRoom brings ten Creative Instruments skills together for audience resear
 | Screen a finished creative set | [Test ads](guides/test-ads.md) |
 | Use permissioned CRM or performance data | [Use private audience data](guides/use-private-audience-data.md) |
 | Prepare a real study and import campaign results | [Validate with real results](guides/validate-with-real-results.md) |
+| Deploy the CLI or MCP server for an agency | [Agency platform deployment](guides/agency-platform-deployment.md) |
+| Configure an MCP client | [MCP client configs](examples/mcp-client-configs.json) |
 
 For local Crisis Simulator runs, [Concordia setup](../skills/crisis-simulator/references/concordia-engine.md) starts with `codex-subscription` and `claude-subscription`, followed by API-key providers and Ollama.
 

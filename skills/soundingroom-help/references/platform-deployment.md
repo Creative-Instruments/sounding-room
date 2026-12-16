@@ -4,12 +4,12 @@
 | --- | --- |
 | Plugin skills | A team works in Claude Desktop/Cowork, Claude Code, Codex, or Gemini CLI. Start with `/soundingroom-help` or run a playbook with `/soundingroom-mode`. |
 | Unified CLI (`soundingroom`) | A script, workflow engine, or backend needs repeatable planning, validation, scoring, or HTML rendering from local files. |
-| MCP server (`soundingroom mcp`) | An MCP host needs deterministic tools and read-only skill and guide resources. Launch over stdio with `--workspace-root /path/to/agency-runs`. |
-| Headless BYO-API runner (`soundingroom run-workers`) | A backend needs to send approved, scoped jobs to Anthropic, OpenAI, or Gemini with its own API credentials. Pass `--allow-network-llm` for the CLI runner. To enable the MCP worker tool, pass that flag and set `SOUNDINGROOM_ALLOW_API_RUNNER=1`. |
+| MCP server (`soundingroom mcp` or `soundingroom-mcp`) | An MCP host needs deterministic tools and read-only skill and guide resources. Launch over stdio with `--workspace-root /path/to/agency-runs`. Use `--list-tools` or MCP `tools/list` to inspect the 19 default tools. |
+| Headless BYO-API runner (`soundingroom run-workers`) | A backend needs to send approved, scoped text jobs to Anthropic, OpenAI, or Gemini with its own API credentials. The CLI accepts `--allow-network-llm` or `SOUNDINGROOM_ALLOW_API_RUNNER=1`. The MCP server requires both to expose the 20th tool, `soundingroom_run_isolated_workers`. |
 
 ## Check and extend a local install
 
-From the release checkout, run `python3 -m soundingroom doctor` or use `soundingroom doctor` if the CLI is installed. Preview dependency setup before installing into the external environment.
+From the release checkout, run `python3 -m soundingroom doctor` or use `soundingroom doctor` after `pip install -e .`. Use Python 3.11 or newer, or Python 3.12 or newer for the Concordia setup example. Preview dependency setup before installing into the external environment. Use `soundingroom skills --json` for the CLI skill inventory. The setup choices are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, or `all` to select all five.
 
 ```bash
 soundingroom setup --with ssr,duckdb,concordia --dry-run
@@ -18,11 +18,14 @@ soundingroom setup --with ssr,duckdb,concordia --venv "$HOME/.soundingroom/venv"
 
 | What you need | Setup and first check |
 | --- | --- |
-| Attention heatmaps | Run `soundingroom setup --with sum --sum-dir "$HOME/.soundingroom/SUM"` and follow the SUM weight instructions in the deployment guide. For a GPU-free run, import overlays for the exact original images. Keep overlays out of worker inputs. Generate or import them after Content Simulator reactions or after Ad Testing Lab's finalist approval and scoring. |
+| Attention heatmaps | Run `soundingroom setup --with sum --sum-dir "$HOME/.soundingroom/SUM"` for the checkout and PyTorch foundation. Install the upstream inference dependencies and model weights separately. For an import-only run, use overlays for the exact original images. Keep overlays out of worker inputs. Generate or import them after Content Simulator reactions or after Ad Testing Lab's finalist approval and scoring. |
 | Live audience and social discovery | Connect and verify Apify MCP or Last30Days in the Panel Builder host. Provide a supported JSON export if live access is unavailable. These connectors are configured in the host. |
 | Voicebanks and US consumer raking | Use `prepare_transcript_voicebank.py` and `rake_consumer_panel.py` locally with the standard library. Run `soundingroom setup --with duckdb` if you want to rake a seed pool from local Nemotron-Personas-USA Parquet. Review scrubbed excerpts and raking diagnostics before reuse. |
 | Semantic Similarity Rating (SSR) | Run `soundingroom setup --with ssr` and provision the embedding model locally. Use dense SSR after collecting free-text reactions. |
 | Concordia crisis rehearsals | Run `soundingroom setup --with concordia` with Python 3.12+. Use `claude-subscription`, `codex-subscription`, or a supported API-key provider. Verify the plan with `--plan-only` before calling a provider. |
+| Excel workbook input | Run `soundingroom setup --with excel` to install `openpyxl`. Test with a fictional workbook. |
+
+For MCP, the operator sets `SOUNDINGROOM_SUM_REPO` for the trusted SUM checkout. Set `SOUNDINGROOM_SUM_MODEL_PATH` for a local SUM model directory and `SOUNDINGROOM_SSR_MODEL_PATH` for the dense SSR model directory as needed. Keep these paths within the configured workspace roots. Use `resources/list` for the document inventory and `resources/read` with `soundingroom://docs/agency-platform-deployment` for the guide.
 
 Run `soundingroom doctor` again with the Python environment that will execute the workflow. Start private CRM work in Audience Data Lab. Review scrubbed transcripts locally and pass only cleared excerpts or approved aggregates into persona context. Frame results as directional feedback from simulated audiences.
 

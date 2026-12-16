@@ -2,7 +2,7 @@
 name: soundingroom-help
 version: 1.0.0
 license: Apache-2.0
-description: Interactive guide, skill router, recipe book, and troubleshooter for SoundingRoom by Creative Instruments. Use when someone asks "how do I use SoundingRoom", "SoundingRoom help", "/soundingroom-help", "which SoundingRoom skill should I use", "getting started with SoundingRoom", "what can SoundingRoom do", "walk me through testing...", or asks how to configure panels, presets, Apify MCP, Last30Days, Concordia power mode, CRM privacy boundaries, or offline HTML readouts.
+description: Interactive guide, skill router, recipe book, and troubleshooter for SoundingRoom by Creative Instruments. Use when someone asks "how do I use SoundingRoom", "SoundingRoom help", "/soundingroom-help", "which SoundingRoom skill should I use", "getting started with SoundingRoom", "what can SoundingRoom do", "walk me through testing...", or asks about platform deployment, the CLI or MCP server, SUM, DuckDB, SSR, Concordia, panels, presets, Apify MCP, Last30Days, CRM privacy boundaries, or offline HTML readouts.
 ---
 
 # SoundingRoom Help
@@ -50,6 +50,7 @@ Follow this four-part structure for every help or "how do I test X?" question:
 - **2–100 finished paid ads needing a shortlist + attention heatmaps** → `audience-ad-testing-lab`.
 - **Need a grounded audience you'll reuse across campaigns** → `audience-panel-builder` first (or skip straight to a quick inline/provisional audience for fast directional checks).
 - **Have private CRM/customer CSVs or spreadsheets** → always start in `audience-data-lab`.
+- **Deploy SoundingRoom, use the unified CLI or MCP server, or install SUM, DuckDB, SSR, or Concordia** → read [platform deployment](references/platform-deployment.md).
 
 ## Deep-Dive References
 
@@ -57,3 +58,4 @@ Read only the reference file the user's question needs:
 
 - **[End-to-end recipes](references/recipes.md):** 8 copy-paste agency and marketer workflows (pricing page & offer test, reusable panel build, roundtable + 1-on-1 drill-down, crisis rehearsal, 20+ paid-ad screening, CRM-to-panel pipeline, and scaling to 100 panelists with What-If & Public Ripple, and a moderated focus group).
 - **[Troubleshooting & setup](references/troubleshooting.md):** Quick answers on panel-size presets & call budgets, where saved v2/v3 panels live, live Apify MCP & Last30Days vs. manual JSON exports, Concordia 2.4 power mode (subscriptions, API keys, Ollama, zero PyTorch), offline HTML & PDF printing, CRM privacy boundaries, and optional transcript voicebanks, consumer raking, SSR, and verbalized sampling.
+- [Platform deployment](references/platform-deployment.md) covers the unified CLI, MCP host configuration, the opt-in worker runner, and optional modules.
