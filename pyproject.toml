@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soundingroom"
+version = "2.2.0"
+description = "Command-line tools for SoundingRoom audience simulation workflows"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.scripts]
+soundingroom = "soundingroom.cli:main"
+soundingroom-mcp = "soundingroom.mcp_server:main"
+
+[project.optional-dependencies]
+duckdb = ["duckdb>=1.1"]
+ssr = ["numpy>=1.26", "sentence-transformers>=3.0"]
+concordia = ["gdm-concordia>=2.4,<3.0"]
+excel = ["openpyxl>=3.1"]
+all = ["duckdb>=1.1", "numpy>=1.26", "sentence-transformers>=3.0", "gdm-concordia>=2.4,<3.0", "openpyxl>=3.1"]
+
+[tool.setuptools.packages.find]
+include = ["soundingroom*"]

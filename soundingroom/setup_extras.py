@@ -1,0 +1,154 @@
+"""Plan and install explicitly selected power modules in a separate environment."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+
+from soundingroom.doctor import API_KEYS, DEFAULT_SUM_DIR, SUM_CHECKPOINT, diagnose, format_report, venv_python
+from soundingroom.registry import plugin_root
+
+DEFAULT_VENV = Path("~/.soundingroom/venv")
+SUM_REPOSITORY = "https://github.com/Arhosseini77/SUM"
+REQUIREMENTS = {
+    "sum": ("torch", "torchvision", "Pillow"),
+    "ssr": ("numpy>=1.26", "sentence-transformers>=3.0"),
+    "duckdb": ("duckdb>=1.1",),
+    "concordia": ("gdm-concordia>=2.4,<3.0",),
+    "excel": ("openpyxl>=3.1",),
+}
+DOWNLOAD_NOTES = {
+    "sum": "PyTorch can require several GB. SUM inference also needs upstream dependencies and model weights.",
+    "ssr": "The embedding stack can require several GB. Model weights may download on first use.",
+    "duckdb": "Installs the query engine. Download any persona Parquet data separately.",
+    "concordia": "Installs the simulation framework and its dependencies.",
+    "excel": "Installs the Excel workbook reader and its dependencies.",
+}
+_PREFIX_PROBE = "import sys; print(sys.prefix) if sys.prefix != sys.base_prefix else sys.exit(1)"
+
+
+def select_modules(values: list[str]) -> list[str]:
+    requested = {name.strip() for value in values for name in value.split(",")}
+    if not requested or requested - (REQUIREMENTS.keys() | {"all"}):
+        raise ValueError("Choose optional modules from sum, ssr, duckdb, concordia, excel, and all.")
+    return [name for name in REQUIREMENTS if "all" in requested or name in requested]
+
+
+def _venv_check(venv: Path) -> list[str]:
+    return [str(venv_python(venv)), "-I", "-c", _PREFIX_PROBE]
+
+
+def _verify_venv(venv: Path, command: list[str], env: dict[str, str]) -> None:
+    if not (venv / "pyvenv.cfg").is_file() or not venv_python(venv).is_file():
+        raise ValueError("The target must contain a working Python virtual environment.")
+    result = subprocess.run(command, capture_output=True, text=True, shell=False, env=env, timeout=30)
+    if result.returncode or Path(result.stdout.strip()).resolve() != venv:
+        raise ValueError("The target interpreter does not run inside the selected virtual environment.")
+
+
+def _paths(venv: Path, sum_dir: Path, use_sum: bool) -> tuple[Path, Path]:
+    default_venv = venv == DEFAULT_VENV
+    default_sum = sum_dir == DEFAULT_SUM_DIR
+    venv = venv.expanduser().resolve()
+    sum_dir = sum_dir.expanduser().resolve()
+    try:
+        root = plugin_root()
+    except ValueError:
+        root = None
+    if root and (root.is_relative_to(venv) or (default_venv and venv.is_relative_to(root))):
+        raise ValueError("Choose --venv outside the SoundingRoom plugin tree.")
+    if use_sum:
+        if root and (root.is_relative_to(sum_dir) or (default_sum and sum_dir.is_relative_to(root))):
+            raise ValueError("Choose --sum-dir outside the SoundingRoom plugin tree.")
+        if venv.is_relative_to(sum_dir) or sum_dir.is_relative_to(venv):
+            raise ValueError("The virtual environment and SUM checkout must be separate directories.")
+    return venv, sum_dir
+
+
+def plan_setup(values: list[str], *, venv: Path, sum_dir: Path) -> dict[str, object]:
+    modules = select_modules(values)
+    use_sum = "sum" in modules
+    venv, sum_dir = _paths(venv, sum_dir, use_sum)
+    commands = []
+    if venv.exists():
+        if not venv.is_dir() or not (venv / "pyvenv.cfg").is_file() or not venv_python(venv).is_file():
+            raise ValueError("The selected --venv already exists and is not a Python virtual environment.")
+    else:
+        commands.append([sys.executable, "-I", "-m", "venv", str(venv)])
+    commands.append(_venv_check(venv))
+    if use_sum:
+        if sum_dir.exists():
+            if not (sum_dir / "inference.py").is_file():
+                raise ValueError("The selected --sum-dir exists but has no SUM inference.py.")
+        else:
+            commands.append(["git", "clone", "--", SUM_REPOSITORY, str(sum_dir)])
+    packages = [requirement for name in modules for requirement in REQUIREMENTS[name]]
+    python = str(venv_python(venv))
+    commands.append([python, "-I", "-m", "pip", "--isolated", "install", *packages])
+    doctor_args = [sys.executable, "-m", "soundingroom", "doctor", "--json", "--venv", str(venv)]
+    if use_sum:
+        doctor_args.extend(["--sum-repo", str(sum_dir)])
+    plan = {
+        "modules": modules,
+        "venv": str(venv),
+        "sum_dir": str(sum_dir) if use_sum else None,
+        "commands": commands,
+        "verification_command": doctor_args,
+        "notes": [DOWNLOAD_NOTES[name] for name in modules],
+        "invocation": [python, "-m", "soundingroom"],
+    }
+    if use_sum:
+        plan["sum_inference_args"] = ["--sum-repo", str(sum_dir)]
+        plan["notes"].append(
+            f"Follow the platform-specific inference dependency instructions at {SUM_REPOSITORY}. "
+            f"Download the checkpoint to {sum_dir / SUM_CHECKPOINT}, "
+            "or use --from-pretrained safe-models/SUM when running saliency. Setup does not download weights."
+        )
+    return plan
+
+
+def setup(
+    values: list[str], *, venv: Path = DEFAULT_VENV, sum_dir: Path = DEFAULT_SUM_DIR, dry_run: bool = False,
+) -> dict[str, object]:
+    plan = plan_setup(values, venv=venv, sum_dir=sum_dir)
+    if dry_run:
+        return {**plan, "dry_run": True}
+
+    target = Path(plan["venv"])
+    checkout = Path(plan["sum_dir"]) if plan["sum_dir"] is not None else None
+    env = {key: value for key, value in os.environ.items()
+           if key not in API_KEYS and not key.startswith("PIP_")}
+    env["PIP_CONFIG_FILE"] = os.devnull
+    for command in plan["commands"]:
+        if command == _venv_check(target):
+            _verify_venv(target, command, env)
+            continue
+        if command[0] == "git":
+            checkout.parent.mkdir(parents=True, exist_ok=True)
+        result = subprocess.run(command, shell=False, env=env, capture_output=True, check=False)
+        if result.returncode:
+            operation = "Git clone" if command[0] == "git" else "Virtual environment setup or pip install"
+            raise ValueError(f"{operation} failed with exit code {result.returncode}.")
+        if command[0] == "git" and not (checkout / "inference.py").is_file():
+            raise ValueError("The cloned SUM checkout has no inference.py.")
+
+    health = diagnose(venv=target, sum_repo=checkout)
+    ready = health["ready"] and all(health["optional"][name]["installed"] for name in plan["modules"])
+    return {**plan, "dry_run": False, "ready": ready, "doctor": health}
+
+
+def format_setup(report: dict[str, object]) -> str:
+    lines = [f"{'Setup plan' if report['dry_run'] else 'Setup'} for {', '.join(report['modules'])}"]
+    lines.extend(shlex.join(command) for command in report["commands"])
+    lines.append(shlex.join(report["verification_command"]))
+    lines.extend(report["notes"])
+    lines.append(f"From a SoundingRoom checkout, run {shlex.join(report['invocation'])} <command>.")
+    if args := report.get("sum_inference_args"):
+        lines.append(f"For saliency, pass {shlex.join(args)}.")
+    if not report["dry_run"]:
+        lines.append("Selected modules verified." if report["ready"] else "One or more verification checks failed.")
+        lines.append(format_report(report["doctor"]))
+    return "\n".join(lines)
