@@ -1,0 +1,30 @@
+{
+  "claude_desktop_deterministic": {
+    "mcpServers": {
+      "soundingroom": {
+        "command": "python3",
+        "args": ["-m", "soundingroom", "mcp", "--workspace-root", "/path/to/agency-runs"],
+        "env": {
+          "PYTHONPATH": "/path/to/sounding-room"
+        }
+      }
+    }
+  },
+  "cursor_project_mcp": {
+    "mcpServers": {
+      "soundingroom": {
+        "command": "soundingroom-mcp",
+        "args": ["--workspace-root", "/path/to/agency-runs"]
+      }
+    }
+  },
+  "agency_platform_headless_byo_api": {
+    "_note": "Remove this note before passing the launch settings to your MCP client. Have your backend resolve the secret placeholder at launch and pass it to the child process environment. Never hardcode API keys in committed JSON.",
+    "command": "soundingroom-mcp",
+    "args": ["--workspace-root", "/path/to/agency-runs", "--allow-network-llm"],
+    "env": {
+      "SOUNDINGROOM_ALLOW_API_RUNNER": "1",
+      "ANTHROPIC_API_KEY": "${ANTHROPIC_API_KEY}"
+    }
+  }
+}
