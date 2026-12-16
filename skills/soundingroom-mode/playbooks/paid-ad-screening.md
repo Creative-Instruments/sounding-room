@@ -5,23 +5,30 @@ description: "Screen finished paid ads, validate the dashboard, and seal an aggr
 
 # E. Paid ad screening
 
+- [ ] **Step 1: Check for an existing saved panel.** Use the user's panel path
+  or run `sr doctor --search-dir "$WORKSPACE"` with the helper in
+  [SoundingRoom Mode](../SKILL.md). If an approved panel fits the audience
+  and permits the study and validation, set `PANEL` to the exact package
+  and reuse it. If none fits, run
+  [`audience-panel-builder`](../../audience-panel-builder/SKILL.md) first.
+  Initialize without `--panel "$PANEL"` to include the
+  [panel construction stages](crm-to-panel.md#panel-construction), then
+  complete those stages before planning the ad test.
+- [ ] Only use a provisional audience if the user explicitly asks to skip
+  research for a rough gut check. Route that request directly to
+  [Ad Testing Lab's run-local provisional workflow](../../audience-ad-testing-lab/SKILL.md)
+  and label it a **provisional, ungrounded scratchpad audience** at the ad plan
+  approval gate. The paid-ad session requires an approved reusable panel.
 - [ ] Read [Ad Testing Lab](../../audience-ad-testing-lab/SKILL.md) and
   [Real-World Outcome Data Prep](../../real-world-outcome-data-prep/SKILL.md).
-  Confirm 2–100 finished ads and inspectable representations for imagery.
-  Initialize this playbook with [soundingroom_session.py](../scripts/soundingroom_session.py)
-  via `sr`. If paid outcome prep requires a verified installed release,
-  check that runtime before scheduling the study seal.
+  Confirm 2–100 finished ads and inspectable imagery. Use
+  [soundingroom_session.py](../scripts/soundingroom_session.py) via `sr`.
+  If outcome prep requires a verified release, check the runtime before
+  scheduling the study seal.
 
   ```sh
-  sr init --playbook paid-ad-screening --run-dir "$RUN" --goal "$GOAL"
+  sr init --playbook paid-ad-screening --run-dir "$RUN" --goal "$GOAL" --panel "$PANEL"
   ```
-
-- [ ] Run the [panel construction stages](crm-to-panel.md#panel-construction),
-  starting with [plan-research.py](../../audience-panel-builder/scripts/plan-research.py).
-  If an eligible approved package already exists, supply `--panel "$PANEL"`
-  at init to use the exact package directly. Check that usage restrictions
-  permit the study and subsequent validation. Follow the ad skill's package
-  resolution contract.
 
 ## Ad stages
 

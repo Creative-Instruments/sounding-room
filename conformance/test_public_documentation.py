@@ -188,6 +188,53 @@ class PublicDocumentationTests(unittest.TestCase):
         for marker in required:
             self.assertIn(marker, readme)
 
+    def test_marketer_first_readme_leads_with_panel_and_guide(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        hero, steps = readme.split("## How it works in 3 simple steps", 1)
+        self.assertIn("[Read the Marketer's Guide →](docs/guides/marketer-guide.md)", hero)
+        self.assertIn("](#installation)", hero)
+        self.assertNotIn("releases/latest/download/", hero)
+        steps = steps.split("## Visual tour", 1)[0]
+        self.assertEqual(
+            [
+                "Build your audience panel once.",
+                "Put your work in front of them.",
+                "Improve your panel with real results (optional).",
+            ],
+            re.findall(r"^\d\. \*\*([^*]+)\*\*", steps, re.MULTILINE),
+        )
+        self.assertIn("explicitly ask to skip research", steps)
+        self.assertIn("MODE --> PANEL\n    PANEL --> TEST", steps)
+        tour = readme.split("## Visual tour\n", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(
+            [
+                "Audience Panel Builder",
+                "Content Simulator",
+                "Ask the Panel",
+                "Focus Group Moderator",
+                "Crisis Simulator",
+                "Ad Testing Lab",
+            ],
+            re.findall(r"^### \d\. .+ — (.+)$", tour, re.MULTILINE),
+        )
+        science = "## The science behind SoundingRoom"
+        self.assertIn(science, readme)
+        marketer_text = readme.split(science, 1)[0].split("## Installation", 1)[0].lower()
+        for term in (
+            "soundingroom_session.py", "soundingroom-agent", "delegate",
+            "stage handoffs", "semantic similarity rating", "ceteris paribus",
+            "verbalized sampling", "ipf", "stdio", "pip install", "concordia",
+        ):
+            with self.subTest(term=term):
+                self.assertNotIn(term, marketer_text)
+        install = readme.split("## Installation", 1)[1].split(science, 1)[0]
+        self.assertEqual(
+            ["Claude Code", "OpenAI Codex", "Gemini CLI", "Claude Desktop and Cowork"],
+            re.findall(r"^### (.+)$", install, re.MULTILINE),
+        )
+        self.assertIn("Cowork limitations", install)
+        self.assertIn("## For Engineering & Agency Platform Teams", readme)
+
     def test_root_explains_real_world_outcome_data_prep_in_plain_language(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
         required = (

@@ -6,6 +6,10 @@ Your read-only guide, skill router, recipe book, and troubleshooter for **Soundi
 
 Want SoundingRoom to execute a full multi-skill workflow for you? Use [SoundingRoom Mode](../soundingroom-mode/README.md) (`/soundingroom-mode`).
 
+**Start with your audience panel.** Help shows you how to reuse a saved panel or
+build one with `audience-panel-builder` before testing. Ask explicitly to skip
+panel research if you want a rough gut check using a provisional audience.
+
 ## Example prompts
 
 - *"How do I use SoundingRoom?"*

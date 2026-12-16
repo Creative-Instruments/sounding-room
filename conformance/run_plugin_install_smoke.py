@@ -18,7 +18,7 @@ MARKETPLACE = "creative-instruments-sounding-room"
 PLUGIN = "sounding-room"
 PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
 AGENT = "soundingroom-agent"
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 EXPECTED_SKILLS = (
     "ask-the-panel",
     "audience-ad-testing-lab",

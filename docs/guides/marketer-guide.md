@@ -1,15 +1,39 @@
-# Ad Testing Lab for marketers
+# SoundingRoom for Marketers
 
-Ad Testing Lab helps you choose which finished ads are worth spending money to test with real audiences. You provide 2–100 ads and describe who they are for. The tool uses a synthetic audience panel, a set of audience profiles that the AI uses as context, to collect multiple AI reactions and compare the ads. If the same ads remain near the top when the tool re-scores them using different groups of complete, correctly formatted AI responses, it gives you a shortlist for a live campaign test. If they do not, it explains why the test cannot support a shortlist.
+SoundingRoom helps you decide what to revise and what to test live. Bring a draft, a question, a crisis statement, or finished ads. A simulated audience shows you what draws interest, where people might push back, and what you may want to check with real customers.
 
-A synthetic panel is not a survey group. It is a set of audience profiles that the AI uses as context when reviewing your ads. You can create a reusable panel or a one-time panel used only for the current test. If you already have an approved reusable panel, you can use it again. No human respondents take part.
+## Step 1: Start with your audience panel
+
+Tell SoundingRoom who you're trying to reach and what they're deciding. Start `/soundingroom-mode` and use a saved panel if it still fits. If you need a new one, Audience Panel Builder pulls together public research and approved customer evidence into profiles you can review and reuse. If you have private CRM records, Audience Data Lab can first turn them into privacy-checked summaries.
+
+Need a fast gut check? Ask explicitly to skip research and use a provisional audience. It uses the details you supply for that run and leaves gaps visible. [Choose an audience route](#which-audience-route-should-you-use)
+
+## Step 2: Five ways to put your work in front of that panel
+
+| Skill | When to use it | What you get back |
+| --- | --- | --- |
+| [Ask the Panel](../../skills/ask-the-panel/README.md) | You have an early idea, a question, or a message that could land differently with different buyer groups. | A roundtable showing agreement and objections, or a 1-on-1 interview with a persona. |
+| [Focus Group Moderator](../../skills/focus-group-moderator/README.md) | You want to see how a guided conversation changes opinions. | A debrief and transcript showing each persona's private first reaction, what they said, and what shifted. |
+| [Content Simulator](../../skills/content-simulator/README.md) | You want feedback on a draft or a comparison of offers, emails, pricing pages, or social posts. | A breakdown of likely sticking points in the simulation, what each group would do next, and how that changes across versions. |
+| [Crisis Simulator](../../skills/crisis-simulator/README.md) | You need to rehearse an incident or compare holding statements. | A side-by-side comparison, lines that may draw pushback, and press questions to prepare for. |
+| [Ad Testing Lab](../../skills/audience-ad-testing-lab/README.md) | You have 2–100 finished ads and need to pick which to test live. | A shortlist when the simulated feedback supports one, detailed reactions, and attention heatmaps for imagery. |
+
+Each skill produces a report you can open offline and share. The reactions come from AI using the audience profiles as context. Use them to decide what to investigate or try with real people.
+
+## Step 3: Improve your panel with real campaign results (optional)
+
+For an eligible ad test, use Real-World Outcome Data Prep to save the panel’s ranking and your campaign plan before launch, then bring back aggregate performance results. You can compare those results with what the panel expected. If a recurring mismatch suggests a specific change, check that change on a fresh campaign before approving an updated panel. [Guide to validating with real results](validate-with-real-results.md)
+
+## A closer look at finished ad tests
+
+Ad Testing Lab compares multiple AI reactions to your finished ads. It gives you a shortlist if the same ads repeatedly rank near the top when it re-scores different groups of usable responses. If the results are too mixed, it shows you why it couldn't pick a shortlist.
 
 ## What you give it
 
 - The finished ads you want to compare.
 - The audience you want to reach.
 - The campaign goal, offer, buying situation, and decision you need to make.
-- Permission to research a new reusable panel, a plain-language audience description for a one-time panel, or a saved panel you created earlier.
+- A saved panel or permission to research a new one. For a one-time rough test, explicitly ask to skip research and provide a plain-language audience description.
 
 ## What you get back
 
@@ -46,7 +70,7 @@ Community posts, reviews, and social engagement can show language and recurring 
 5. **Build audience profiles.** The tool combines only role, context, mindset, and buying-situation details that the research supports. It does not invent a fully detailed fictional person.
 6. **Show you the panel before saving it.** You review the segments, profiles, needs, objections, sources, unknowns, and limitations in a human-readable HTML report.
 
-Once approved, the panel can be saved and reused for later ad tests. The original version is never silently edited; a refresh creates a new version.
+Once approved, the panel can be saved and reused for later tests. The original version is never silently edited; a refresh creates a new version.
 
 ## What happens when the ads are tested
 
@@ -80,15 +104,15 @@ The heatmap cannot change the AI ranking or shortlist. It is not eye tracking, a
 
 ### Research and create a reusable panel
 
-Use this when you expect to reuse the audience across tests or when reviewers need a source list showing how each profile detail was supported. You receive a human-readable panel report and a complete source list.
-
-### Start without research
-
-Use this when you need to test ads immediately. The tool creates a one-time panel using only the audience details you provide, marks missing details unknown, and does not save the panel for reuse.
+Use this when you have no saved panel that fits. You receive a panel review and a source list showing how each profile detail was supported.
 
 ### Reuse a saved panel
 
-Use this when you previously created an approved audience panel that still matches the market, campaign, and buying situation.
+Use an existing approved panel whenever it still matches the audience, market, and buying situation.
+
+### Start without research
+
+Explicitly ask for this when you need a rough answer right away. SoundingRoom uses the audience details you provide, marks missing details unknown, and keeps the provisional audience scoped to the current test.
 
 ## Where to go next
 

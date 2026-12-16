@@ -5,20 +5,28 @@ description: "Test content, offers, What-If scenarios, and Public Ripple on an a
 
 # B. Content experiment
 
+- [ ] **Step 1: Check for an existing saved panel.** Use the user's panel path
+  or run `sr doctor --search-dir "$WORKSPACE"` with the helper in
+  [SoundingRoom Mode](../SKILL.md). If an approved panel fits the audience,
+  set `PANEL` to that export and reuse it. If none fits, run
+  [`audience-panel-builder`](../../audience-panel-builder/SKILL.md) first using `--build-panel` in
+  place of `--panel "$PANEL"` at init. Complete the
+  [panel construction stages](crm-to-panel.md#panel-construction) and set
+  `PANEL` to the approved export before planning the simulation.
+  Only use a provisional audience if the user explicitly asks to skip research
+  for a rough gut check. Label it a **provisional, ungrounded scratchpad audience** at
+  the simulation plan approval gate.
 - [ ] Read [Content Simulator](../../content-simulator/SKILL.md). Pick a
   single diagnostic (one asset), blind A/B comparison (2–100 variants), or
   What-If (controlled scenario shift). Select the channel and goal action.
   Enable Round-2 Public Ripple only where the skill supports it. Use the
   request contract for `$RUN/simulation-request.json`.
-- [ ] Use an inline audience, or initialize with `--panel "$PANEL"` and
-  point the request at the same saved export. For a new reusable panel, use
-  `--build-panel` and run the
-  [panel construction stages](crm-to-panel.md#panel-construction) in this
-  session before the simulation. Creator tooling starts with
-  [plan-research.py](../../audience-panel-builder/scripts/plan-research.py).
+- [ ] Point the request's `panel_source` at `PANEL` for a reused or newly built
+  panel. For the explicit shortcut, use inline audience input in the request
+  and omit both panel flags at init.
 
   ```sh
-  sr init --playbook content-experiment --run-dir "$RUN" --goal "$GOAL" --preset quick
+  sr init --playbook content-experiment --run-dir "$RUN" --goal "$GOAL" --preset quick --panel "$PANEL"
   ```
 
 ## Simulation stages

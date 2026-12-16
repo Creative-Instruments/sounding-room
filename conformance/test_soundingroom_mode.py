@@ -140,6 +140,30 @@ class SoundingRoomModeDocsTests(unittest.TestCase):
         for preset in ("pulse", "quick", "standard", "large", "custom"):
             self.assertIn(f"`{preset}`", skill)
 
+    def test_testing_playbooks_resolve_a_saved_panel_first_by_default(self):
+        skill = (SKILL / "SKILL.md").read_text()
+        self.assertLess(skill.index("## Step 1: Load or build a saved panel"),
+                        skill.index("## Pick one playbook"))
+        for document in (
+            SKILL / "SKILL.md",
+            *(SKILL / "playbooks" / f"{name}.md" for name in (
+                "messaging-sprint", "content-experiment", "crisis-war-room",
+                "paid-ad-screening", "moderated-focus-group",
+            )),
+        ):
+            with self.subTest(document=document.name):
+                text = document.read_text()
+                if document.parent.name == "playbooks":
+                    first_step = text.split("- [ ] ", 1)[1]
+                    self.assertTrue(first_step.startswith("**Step 1: Check for an existing saved panel.**"))
+                    self.assertLess(text.index("audience-panel-builder"), text.index("sr init"))
+                for term in (
+                    'sr doctor --search-dir "$WORKSPACE"', "`--panel", "audience-panel-builder",
+                    "approval gate", "provisional, ungrounded scratchpad audience",
+                ):
+                    self.assertIn(term, text)
+                self.assertRegex(text, r"explicitly asks to skip\s+research")
+
     def test_no_placeholders_in_orchestrator_docs(self):
         for path in self.markdown():
             with self.subTest(path=path):

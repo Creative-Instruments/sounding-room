@@ -2,7 +2,9 @@
 
 **SoundingRoom · Creative Instruments**
 
-`/soundingroom-mode` is the active end-to-end orchestrator for **SoundingRoom**. Hand it a real goal — a draft pitch, a pricing experiment, a CRM export, a crisis brief, or a batch of finished ads — and it chains the right skills together, pauses at every required approval gate, runs each skill's deterministic Python scripts, verifies every artifact on disk, and delivers the final offline HTML readout(s).
+Use `/soundingroom-mode` to run a test from audience setup through the final offline HTML readout. Bring a draft pitch, a pricing experiment, a crisis brief, or a batch of finished ads.
+
+**Step 1 is to load or build a saved audience panel.** Mode first looks for a saved panel that matches the audience. If you need a new one, it runs [Audience Panel Builder](../audience-panel-builder/README.md) and saves the approved panel before testing. For a rough gut check, explicitly ask to skip research. Mode will identify the provisional audience in the plan you approve.
 
 ![SoundingRoom Content Simulator executive HTML readout](../../docs/screenshots/soundingroom-content-simulator.png)
 
@@ -23,13 +25,13 @@
 
 The seven workflow playbooks and session pickup guide each have a [dedicated file](references/playbooks.md). Each workflow defines its scripts, handoff files, and approval gates.
 
-1. **Playbook A — Messaging & Positioning Sprint:** Quick or saved panel → `ask-the-panel` roundtable → 1-on-1 follow-up with the sharpest skeptic → offline HTML readout.
-2. **Playbook B — Content, Pitch & Pricing Experiment:** Optional `audience-panel-builder` (or saved/quick panel) → `content-simulator` (`N = 1` diagnostic, blind A/B `N = 2–100`, What-If scenario shift, optional Round-2 Public Ripple) → optional `ask-the-panel` 1-on-1 with passers/stallers → offline HTML readout(s).
-3. **Playbook C — CRM-Grounded Research & Testing Pipeline:** `audience-data-lab` (privacy-safe aggregate handoff) → `audience-panel-builder` (reusable v3 panel, optional live Apify MCP / Last30Days) → `content-simulator` or `audience-ad-testing-lab` → offline HTML readout.
-4. **Playbook D — Crisis War Room:** Optional saved panel + stakeholder roster → `crisis-simulator` 3-stage escalation (Native zero-key Game Master or DeepMind Concordia 2.4 via `codex-subscription`, `claude-subscription`, API, or Ollama) → statement showdown, screenshot-dunk flags, and press Q&As → offline HTML readout.
-5. **Playbook E — Paid Creative Launch & Calibration Loop:** `audience-panel-builder` → `audience-ad-testing-lab` (2–100 finished ads + post-approval SUM attention heatmaps) → `real-world-outcome-data-prep` (preregister before launch; import post-campaign exports later).
-6. **Playbook F — Iterative "Test → Rewrite → Re-Test" Loop:** Run `content-simulator` or `crisis-simulator` → revise copy or holding statement from top objections or screenshot-dunk lines → re-run on the exact same frozen panel to measure deterministic lift.
-7. **Playbook G — Moderated Focus Group:** Inline or saved panel → blind Round 0 → moderated discussion → executive debrief, transcript, and private reactions in an offline HTML readout.
+1. **Playbook A — Messaging & Positioning Sprint.** Load or build a panel, run a roundtable, then interview a skeptic.
+2. **Playbook B — Content, Pitch & Pricing Experiment.** Load or build a panel, then get feedback on one draft, compare up to 100 versions, or run a what-if test.
+3. **Playbook C — CRM-Grounded Research & Testing Pipeline.** Prepare approved summaries in Audience Data Lab, build a reusable panel, then test content or ads.
+4. **Playbook D — Crisis War Room.** Load or build a panel, then compare holding statements and rehearse tough press questions.
+5. **Playbook E — Paid Creative Launch & Calibration Loop.** Load or build a panel, test 2–100 finished ads, and prepare a study to check against live results.
+6. **Playbook F — Test, Rewrite & Retest.** Revise your work based on the reactions and retest with the same panel.
+7. **Playbook G — Moderated Focus Group.** Load or build a panel, then record private first reactions and lead a guided discussion.
 
 Mode assigns individual stages or panelist jobs to the `soundingroom-agent` delegate when supported by the host. The [worker instructions](worker.md) define what the delegate can access and return. The standard-library `scripts/soundingroom_session.py` records approvals, validates stage handoffs, and verifies the completed run. Use [session pickup](playbooks/session-pickup.md) to resume a paused workflow.
 

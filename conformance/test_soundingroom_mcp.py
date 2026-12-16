@@ -151,7 +151,7 @@ class MCPConformance(unittest.TestCase):
         )
         self.assertEqual(initialized["result"], {
             "protocolVersion": "2025-03-26", "capabilities": {"tools": {}, "resources": {}},
-            "serverInfo": {"name": "soundingroom-mcp", "version": "2.2.0"},
+            "serverInfo": {"name": "soundingroom-mcp", "version": "2.2.1"},
         })
         self.assertEqual(ping, {"jsonrpc": "2.0", "id": "ping", "result": {}})
         tools = {tool["name"]: tool for tool in listed["result"]["tools"]}
@@ -248,7 +248,7 @@ class MCPConformance(unittest.TestCase):
     def test_cli_options_and_package_entry_point(self):
         version = self.process(options=("--version",))
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout, b"soundingroom-mcp 2.2.0\n")
+        self.assertEqual(version.stdout, b"soundingroom-mcp 2.2.1\n")
         catalog = self.process(options=("--list-tools",))
         self.assertEqual(catalog.returncode, 0, catalog.stderr)
         self.assertEqual(len(json.loads(catalog.stdout)), 19)

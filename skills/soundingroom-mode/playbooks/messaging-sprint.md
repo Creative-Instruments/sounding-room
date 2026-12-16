@@ -5,18 +5,27 @@ description: "Pressure-test messaging with a roundtable and a skeptic interview.
 
 # A. Messaging sprint
 
+- [ ] **Step 1: Check for an existing saved panel.** Use the user's panel path
+  or run `sr doctor --search-dir "$WORKSPACE"` with the helper in
+  [SoundingRoom Mode](../SKILL.md). If an approved panel fits the audience,
+  set `PANEL` to that export and reuse it. If none fits, run
+  [`audience-panel-builder`](../../audience-panel-builder/SKILL.md) first as a separate workflow, save
+  the approved panel, and set `PANEL` before initializing this session.
+  Only use a provisional audience if the user explicitly asks to skip research
+  for a rough gut check. Label it a **provisional, ungrounded scratchpad audience** at
+  the roundtable plan approval gate.
 - [ ] Read [Ask the Panel](../../ask-the-panel/SKILL.md). Capture the exact
-  message and question in `$RUN/request.json`. Use a quick inline audience or
-  pass the same saved panel to both `sr init --panel` and the planner below.
-  Set the request's preset or custom count to the agreed choice.
+  message and question in `$RUN/request.json`. Set the request's preset or custom
+  count to the agreed choice. For the explicit shortcut, add an inline
+  `audience` to the request and omit `--panel "$PANEL"` from both commands.
 - [ ] Initialize and plan. In these steps, `sr` runs
   [soundingroom_session.py](../scripts/soundingroom_session.py) as defined in
   [SoundingRoom Mode](../SKILL.md).
 
   ```sh
-  sr init --playbook messaging-sprint --run-dir "$RUN" --goal "$GOAL" --preset quick
+  sr init --playbook messaging-sprint --run-dir "$RUN" --goal "$GOAL" --preset quick --panel "$PANEL"
   ASK="$ROOT/skills/ask-the-panel"
-  python3 "$ASK/scripts/plan_roundtable.py" "$RUN/request.json" --out "$RUN/plan.json"
+  python3 "$ASK/scripts/plan_roundtable.py" "$RUN/request.json" --panel "$PANEL" --out "$RUN/plan.json"
   sr handoff --run-dir "$RUN" --stage plan --artifact plan=plan.json
   ```
 

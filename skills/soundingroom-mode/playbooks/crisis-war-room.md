@@ -5,16 +5,25 @@ description: "Rehearse a crisis with a Native Game Master or Concordia 2.4."
 
 # D. Crisis war room
 
+- [ ] **Step 1: Check for an existing saved panel.** Use the user's panel path
+  or run `sr doctor --search-dir "$WORKSPACE"` with the helper in
+  [SoundingRoom Mode](../SKILL.md). If an approved panel fits the audience,
+  set `PANEL` to that export and reuse it. If none fits, run
+  [`audience-panel-builder`](../../audience-panel-builder/SKILL.md) first as a separate workflow, save
+  the approved panel, and set `PANEL` before initializing this session.
+  Only use a provisional audience if the user explicitly asks to skip research
+  for a rough gut check. Label it a **provisional, ungrounded scratchpad audience** at
+  the crisis plan approval gate.
 - [ ] Read [Crisis Simulator](../../crisis-simulator/SKILL.md). Write
-  `$RUN/brief.json` with scenario, visible observations, and 1–3 exact
-  responses. Supply a stakeholder roster, a saved panel, or both.
-  The examples use `$RUN/roster.json`. For a saved panel, add `--panel
-  "$PANEL"` to session init and the sibling commands. Pass `--panel-group-map`
-  and `--size` as needed. Use the same preset and inputs in plan and execution.
+  `$RUN/brief.json` with scenario, visible observations, and 1–3 exact responses.
+  Pass `--panel-group-map` and `--size` as needed. For the explicit shortcut,
+  omit `--panel "$PANEL"` at session init and replace it with
+  `--roster "$RUN/roster.json"` in the crisis commands. Use the same preset and
+  inputs in planning and execution.
   `sr` runs [soundingroom_session.py](../scripts/soundingroom_session.py).
 
   ```sh
-  sr init --playbook crisis-war-room --run-dir "$RUN" --goal "$GOAL" --preset quick
+  sr init --playbook crisis-war-room --run-dir "$RUN" --goal "$GOAL" --preset quick --panel "$PANEL"
   CRISIS="$ROOT/skills/crisis-simulator"
   ```
 
@@ -22,7 +31,7 @@ description: "Rehearse a crisis with a Native Game Master or Concordia 2.4."
   handoff. The Game Master updates `world.json` during rehearsal.
 
   ```sh
-  python3 "$CRISIS/scripts/crisis_game_master.py" init --brief "$RUN/brief.json" --roster "$RUN/roster.json" --preset quick --state "$RUN/world.json"
+  python3 "$CRISIS/scripts/crisis_game_master.py" init --brief "$RUN/brief.json" --panel "$PANEL" --preset quick --state "$RUN/world.json"
   cp "$RUN/world.json" "$RUN/crisis-plan.json"
   ```
 
@@ -34,7 +43,7 @@ description: "Rehearse a crisis with a Native Game Master or Concordia 2.4."
   The planner emits the budget to stderr without making provider calls.
 
   ```sh
-  python3 "$CRISIS/scripts/run_concordia_crisis.py" --brief "$RUN/brief.json" --roster "$RUN/roster.json" --preset quick --provider "$PROVIDER" --output "$RUN/crisis-run.json" --plan-only 2>"$RUN/crisis-plan.json"
+  python3 "$CRISIS/scripts/run_concordia_crisis.py" --brief "$RUN/brief.json" --panel "$PANEL" --preset quick --provider "$PROVIDER" --output "$RUN/crisis-run.json" --plan-only 2>"$RUN/crisis-plan.json"
   ```
 
 - [ ] Verify the plan and present stakeholder groups, omitted profiles, total
@@ -64,7 +73,7 @@ description: "Rehearse a crisis with a Native Game Master or Concordia 2.4."
   `--dry-run` only for a clearly labeled fixture rehearsal.
 
   ```sh
-  python3 "$CRISIS/scripts/run_concordia_crisis.py" --brief "$RUN/brief.json" --roster "$RUN/roster.json" --preset quick --provider "$PROVIDER" --output "$RUN/crisis-run.json"
+  python3 "$CRISIS/scripts/run_concordia_crisis.py" --brief "$RUN/brief.json" --panel "$PANEL" --preset quick --provider "$PROVIDER" --output "$RUN/crisis-run.json"
   ```
 
 - [ ] Render, verify and deliver draft-by-draft escalation shifts, exact

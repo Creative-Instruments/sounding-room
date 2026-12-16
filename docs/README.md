@@ -4,7 +4,7 @@ SoundingRoom brings ten Creative Instruments skills together for audience resear
 
 ## For marketers
 
-- [Ad Testing Lab guide for marketers](guides/marketer-guide.md)
+- [SoundingRoom guide for marketers](guides/marketer-guide.md)
 - [Build a reusable audience panel](guides/build-an-audience-panel.md)
 - [Test ads without audience research](guides/build-an-audience-without-research.md)
 - [Test a finished set of ads](guides/test-ads.md)

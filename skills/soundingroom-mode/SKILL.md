@@ -11,6 +11,16 @@ description: "Run an active SoundingRoom workflow from input to verified output.
 presets or contracts to [SoundingRoom Help](../soundingroom-help/SKILL.md).
 Start a run when the user asks you to execute or resume one.
 
+## Step 1: Load or build a saved panel
+
+For playbooks A, B, D, E, and G, check for an existing saved panel before planning a test.
+Use the user's supplied path or run `sr doctor --search-dir "$WORKSPACE"` with the helper below.
+If an approved panel matches the audience, pass it with `--panel` at session init and use the same panel in the sibling test.
+If none matches, run [`audience-panel-builder`](../audience-panel-builder/SKILL.md) first and finish its review and save steps before planning the test.
+Only use an inline or provisional audience when the user explicitly asks to skip research for a rough gut check.
+Label it a **provisional, ungrounded scratchpad audience** at the plan approval gate. A quick size preset alone never selects that route.
+Follow each playbook for panel construction, including the direct Ad Testing Lab route for provisional ad screening.
+
 ## Pick one playbook
 
 | User goal | Playbook |

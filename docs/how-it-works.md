@@ -1,6 +1,6 @@
 # How SoundingRoom works
 
-SoundingRoom by Creative Instruments has ten skills and the `soundingroom-agent` delegate. Use a saved audience panel across messaging, content, crisis, focus groups, and ad studies, or start with a quick audience where the skill supports it. Audience Data Lab prepares optional private evidence, and Real-World Outcome Data Prep handles the handoff to campaign validation.
+SoundingRoom by Creative Instruments has ten skills and the `soundingroom-agent` delegate. Use a saved audience panel across messaging, content, crisis, focus groups, and ad studies, and build one first when no saved panel fits. A quick provisional audience is available when you explicitly ask to skip research for a rough check. Audience Data Lab prepares optional private evidence, and Real-World Outcome Data Prep handles the handoff to campaign validation.
 
 Use [SoundingRoom Help](../skills/soundingroom-help/README.md) via `/soundingroom-help` for read-only routing, recipes, and setup help. Use [SoundingRoom Mode](../skills/soundingroom-mode/README.md) via `/soundingroom-mode` when you want to run an end-to-end playbook across skills. Mode follows the approval steps of each skill it runs.
 
@@ -15,6 +15,12 @@ Use [SoundingRoom Help](../skills/soundingroom-help/README.md) via `/soundingroo
 All three have a Large preset of 100, call planning before dispatch, and self-contained HTML readouts you can open offline.
 
 For local Concordia runs, start with `codex-subscription` or `claude-subscription` to use an existing CLI sign-in. The [provider setup](../skills/crisis-simulator/references/concordia-engine.md) also covers API-key providers and Ollama.
+
+## Methods and orchestration
+
+- [Verbatim Voicebanks and consumer IPF raking](../skills/audience-panel-builder/references/voicebank-and-consumer-raking.md) describe how approved language samples and matching population margins inform profiles and weights.
+- [Ask the Panel](../skills/ask-the-panel/SKILL.md) and [Content Simulator](../skills/content-simulator/SKILL.md) document Verbalized Sampling, response diversity checks, and the optional Content Simulator SSR scoring route.
+- [SoundingRoom Mode](../skills/soundingroom-mode/SKILL.md) documents the session runner, approval gates, stage handoffs, and worker isolation.
 
 ## The lifecycle
 
@@ -54,7 +60,7 @@ Use an approved immutable panel package when its audience scope still matches th
 
 ### Start without research
 
-When exact creatives are ready but audience research is not, Ad Testing Lab can create the smallest honest run-local audience from the user’s description. Unsupported details stay `unknown`; the material expires within 30 days and cannot be registered or reused. The frozen run plan—not an empty research brief—is the approval surface.
+When you explicitly ask to skip audience research and have exact creatives ready, Ad Testing Lab can create the smallest honest run-local audience from the user’s description. Unsupported details stay `unknown`; the material expires within 30 days and cannot be registered or reused. The frozen run plan—not an empty research brief—is the approval surface.
 
 Read [Build an audience without research](guides/build-an-audience-without-research.md).
 

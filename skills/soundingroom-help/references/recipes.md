@@ -18,7 +18,7 @@ Eight copy-paste workflows for marketers, agency teams, and comms leads. Replace
 
 ```text
 Use content-simulator on the landing_page channel (or pitch_and_pricing for proposal decks) with the standard preset (40 panelists).
-Audience: [path/to/saved-audience-panel.json OR "mid-market Operations Directors and Business Systems Managers evaluating workflow software"].
+Audience: load a saved panel for mid-market Operations Directors and Business Systems Managers evaluating workflow software, or build one with audience-panel-builder before testing.
 Run a blind A/B comparison of these two variants:
 - Variant A (baseline): [paste Contact-Sales Gate pricing page]
 - Variant B: [paste Transparent $49/mo Starter Tier + 14-Day Free Sandbox page]
@@ -65,7 +65,7 @@ Present the research plan first and pause for my approval before collecting sour
 
 ```text
 Use ask-the-panel for a Panel Roundtable with the quick preset (20 panelists).
-Audience: [path/to/audience-panel-package.zip OR "agency founders, growth leads, and enterprise procurement managers"].
+Audience: load the saved panel for agency founders, growth leads, and enterprise procurement managers, or build it with audience-panel-builder first.
 Question: What is your honest reaction to this positioning statement, and what makes you skeptical?
 Copy: "[paste rough positioning statement or value prop]"
 Have each panelist rate these two claims on a 0-10 scale:
@@ -101,7 +101,7 @@ Update the HTML readout with the interview transcript.
 ```text
 Use crisis-simulator with the native Game Master and the quick preset (18 stakeholders).
 Incident: [describe what happened, what is public, and what is still internal].
-Stakeholders: [path/to/saved-audience-panel.json OR "enterprise customers, trade press reporters, employees, and vocal LinkedIn industry commentators"].
+Stakeholders: load a saved panel for enterprise customers, trade press, employees, and industry commentators, or build it with audience-panel-builder first.
 Compare these two response drafts in Stage 2:
 - Draft A (conservative holding statement): [paste Draft A]
 - Draft B (transparent CEO note with remediation timeline): [paste Draft B]
@@ -113,12 +113,12 @@ Show me the stakeholder mix and total reaction calls across all 3 stages before 
 ```bash
 # 1. Inspect planned calls first (zero spend)
 python3.12 skills/crisis-simulator/scripts/run_concordia_crisis.py \
-  --brief brief.json --roster roster.json --preset large \
+  --brief brief.json --panel saved-audience-panel.json --preset large \
   --provider codex-subscription --output crisis-run.json --plan-only
 
 # 2. Run (swap --provider to claude-subscription, gemini, openai, anthropic, or ollama)
 python3.12 skills/crisis-simulator/scripts/run_concordia_crisis.py \
-  --brief brief.json --roster roster.json --preset large \
+  --brief brief.json --panel saved-audience-panel.json --preset large \
   --provider codex-subscription --output crisis-run.json
 
 # 3. Render offline HTML report
@@ -142,7 +142,7 @@ python3.12 skills/crisis-simulator/scripts/render_crisis_report.py \
 
 ```text
 Use audience-ad-testing-lab to screen these [24] finished static-image paid ads.
-Audience: [path/to/audience-panel-package.zip OR "provisional audience: US e-commerce founders spending $10k-$100k/mo on Meta"].
+Audience: load the approved panel for US e-commerce founders, or use audience-panel-builder to create one before screening.
 Creative folder: [path/to/ads/].
 Goal: shortlist the top [4] ads to enter our live Meta test, and run automatic post-approval attention heatmaps on the approved finalists.
 Pause at the run-plan gate and show me grounded profiles, planned isolated synthetic executions, and estimated model calls before dispatching.
@@ -217,12 +217,13 @@ Show me the exact Round-1 and estimated Round-2 call counts before dispatching.
 ## 8. Run a Moderated Focus Group
 
 - **Decision** — Find out which objections change once peers can respond to each other.
-- **Inputs** — A saved audience panel or four provisional roles, the exact stimulus, and 2–5 guide topics.
+- **Inputs** — A saved audience panel, the exact stimulus, and 2–5 guide topics. Build the panel first if no saved one matches.
 
 ```text
 Run a four-person moderated focus group for the fictional HarborOps
-shift-handoff pilot. Use the attached notice verbatim. Ask who owns late
-items and where crews would check the board during a busy shift. Collect
+shift-handoff pilot. Load the saved shift-leads panel or build it first.
+Use the attached notice verbatim. Ask who owns late items and where crews
+would check the board during a busy shift. Collect
 a blind Round 0, run two rounds per topic at most, and deliver the offline
 debrief, transcript, and private reactions. Use focus-group-moderator.
 ```
