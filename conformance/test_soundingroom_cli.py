@@ -416,6 +416,10 @@ class RunnerTests(unittest.TestCase):
             "acme.com/search?next=/home/offers", "/collections/skincare/serums",
             '"/Users/Alice Smith/Q3 brief.docx"', "`/Volumes/Shared Drive/Brand notes.md`",
             r"'C:\Program Files\Campaign Tool\sample.txt'",
+            "<p>/Users/alice/brief.txt</p>", "**/Users/alice/brief.txt**",
+            "|/home/bob/a.csv|", "@/Users/alice/a",
+            "https://acme.com/deals.html|/home/bob/a.csv|",
+            "/workspace/client/brief.txt", "/data/exports/q4.csv", "/app/runs/job.json",
         ]
         self.prompt.write_text("Write a reaction. Reference `/mnt/agency files/input.txt`", encoding="utf-8")
         self.jobs.write_text(json.dumps([{
@@ -434,6 +438,10 @@ class RunnerTests(unittest.TestCase):
                 "references": ["[local path removed]"] * 6 + [
                     "--input=[local path removed]", "Attachment:[local path removed]", *references[8:11],
                     '"[local path removed]"', "`[local path removed]`", "'[local path removed]'",
+                    "<p>[local path removed]</p>", "**[local path removed]**",
+                    "|[local path removed]|", "@[local path removed]",
+                    "https://acme.com/deals.html|[local path removed]|",
+                    *(["[local path removed]"] * 3),
                 ],
             })
             return provider_answer("openai", "{}")
@@ -441,7 +449,7 @@ class RunnerTests(unittest.TestCase):
         for options in ({"dry_run": True}, {"transport": transport}):
             with self.subTest(dry_run=options.get("dry_run", False)):
                 result = self.dispatch(**options)
-                self.assertEqual(result["local_paths_redacted"], 12)
+                self.assertEqual(result["local_paths_redacted"], 20)
                 self.assertEqual(result["metadata_fields_removed"], 1)
         self.assertEqual(self.rows()[0]["job_id"], job_id)
 

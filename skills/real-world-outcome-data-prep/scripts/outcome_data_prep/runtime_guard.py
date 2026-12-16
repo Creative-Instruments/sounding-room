@@ -282,7 +282,9 @@ def _is_excluded_runtime_path(path: PurePosixPath, *, is_directory: bool = False
     if relative.name in _EXCLUDED_FILENAMES:
         return True
     return relative.suffix in _EXCLUDED_SUFFIXES or (
-        is_directory and (relative == PurePosixPath("build") or relative.name.endswith(".egg-info"))
+        is_directory
+        and relative.parent == PurePosixPath(".")
+        and (relative.name == "build" or relative.name.endswith(".egg-info"))
     )
 
 

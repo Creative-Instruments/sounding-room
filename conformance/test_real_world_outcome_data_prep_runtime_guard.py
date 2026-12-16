@@ -532,6 +532,14 @@ else:
                 self.assertEqual(identity, verify_runtime_identity(
                     plugin_root=root, release_manifest=self.valid_manifest, operation=operation,
                 ))
+        with self.subTest("nested build metadata is part of the runtime"):
+            nested = root / "skills/content-simulator/x.egg-info/runtime.py"
+            nested.parent.mkdir(parents=True)
+            nested.write_text("# Unlisted runtime fixture.\n")
+            with self.assertRaisesRegex(RuntimeGuardError, "unlisted path"):
+                verify_runtime_identity(
+                    plugin_root=root, release_manifest=self.valid_manifest, operation="validate_study",
+                )
 
     def test_operation_is_closed_to_the_four_public_operations(self):
         with self.assertRaisesRegex(RuntimeGuardError, "operation"):

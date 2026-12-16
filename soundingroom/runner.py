@@ -23,16 +23,16 @@ _MODEL_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 _FENCED_JSON = re.compile(r"\A\x60{3}(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*\x60{3}\Z", re.DOTALL | re.IGNORECASE)
 _LOCAL_ROOT = (
     r"(?:file://|[A-Za-z]:[\\/]|\\\\[\w.-]+\\|~[\\/]|"
-    r"/(?:Users|home|private|tmp|var|opt|etc|Volumes|mnt|srv|root|System|Library)/)"
+    r"/(?:Users|home|private|tmp|var|opt|etc|Volumes|mnt|srv|root|System|Library|workspace|data|app)/)"
 )
 _PATH_OR_LINK = re.compile(
     rf"""
-    (?<![^\s"'`(<\[{{:;,=])
+    (?<![\w./\\~-])
     (?:
-        (?:https?://|(?:[\w-]+\.)+[A-Za-z]{{2,}}(?=[/?#]))[^\s"'`<>\])}},;]+
+        (?:https?://|(?:[\w-]+\.)+[A-Za-z]{{2,}}(?=[/?#]))[^\s"'`<>\])}},;|]+
       | (?P<local>
             (?P<quote>["'`]){_LOCAL_ROOT}(?:(?!(?P=quote))[^\r\n])+(?P=quote)
-          | {_LOCAL_ROOT}[^\s"'`<>\])}},;]+
+          | {_LOCAL_ROOT}[^\s"'`<>\])}},;*|]+
         )
     )
     """,
