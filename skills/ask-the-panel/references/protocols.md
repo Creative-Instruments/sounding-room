@@ -1,0 +1,27 @@
+# Roundtable and interview protocol
+
+## Plan
+
+1. Capture the question and exact stimulus. Leave `content` empty when the question stands on its own. If the user requests claim checks, give each proposition one stable ID and preserve its wording. Choose agreement by default or numeric when the user asks for 0–10. For a single creative or open question, define a short theme list drawn from the decision at hand so workers can classify their reactions consistently. The planner supplies general-purpose themes when none are provided.
+2. Use a saved JSON or ZIP directly. Panel names, segments, profile snapshots, and evidence boundaries come from the canonical saved document. The planner reads that document for advisory use. Package registration and approval workflows are separate. Respect the panel’s stated eligible audience, exclusions, and purpose. When a panel’s use is explicitly restricted to a different purpose or scope, use another appropriate panel or a provisional audience.
+3. For quick intake, keep the user's description and use separate provisional profiles when their brief supports distinct decision roles. For example, “finance buyers focused on budget and operations buyers responsible for adoption” supports those two perspectives. Use supplied role, motivation, and objection details where available. For a bare description without differentiators, one grounded perspective is enough. Use a run-local file and leave the saved panel unchanged.
+4. Run the planner. Default to pulse when the user has given no size preference. Pulse gives each profile one call, quick gives 20, standard 40, large 100, and custom uses the exact positive integer requested. The planner takes one profile from each segment in stable ID order, repeats across the remaining profiles, and cycles through that sequence. When the budget is smaller than the roster, this gives segments coverage first. These counts are allocations for collecting views.
+5. Show the total calls, count by segment, and any profiles left out before dispatch. When the user requested a call limit, choose the exact preset or custom count that respects it.
+
+## Dispatch a broadcast roundtable
+
+- Launch one fresh model context for each planned job. Supply the worker prompt, that job, its matched profile, relevant panel scope and boundaries, and the frozen question, exact stimulus, themes, and claims. Keep other jobs, replies, and emerging results outside the worker context. Host tools can dispatch concurrently when supported. If the host cannot isolate jobs, explain what is available and preserve the plan for execution on a capable host.
+- The planner varies the reading context and what the worker pays particular attention to. Each profile cycles through five lenses across three reading contexts. These affect the situation and line of reasoning. Keep role, segment, evidence, and buying facts fixed. Give each panelist room to reach the same conclusion as others for their own reasons.
+- Save each completed row under its exact job ID. Retry individual jobs with malformed or missing responses in a fresh context when possible. Keep one accepted response per job. Aggregate with the same plan and accepted answers; missing calls stay visible in the output.
+- Report consensus when the same theme and direction appear in more than half the accepted replies. Keep less common themes visible. Fault lines are ranked by variance in stance or claim shares across responding segments. Read each split with its visible segment count. Claim scores come from the aggregator. Agreement ratings have category shares. Numeric ratings add a mean, median, and score distribution, with 0–3 disagree, 4–6 neutral, and 7–10 agree. The objections section prioritizes verbatim objections tied to repeatedly raised concerns.
+
+## Interview a persona
+
+- Resolve the selected ID against the same plan. For a follow-up anchored in a roundtable answer, match the exact job and profile. If the user names a segment and any one perspective will do, use a relevant responding profile and identify it. If the user refers to a specific response and several fit, ask which response they mean.
+- For a direct interview, plan with `mode: "interview"` to materialize the roster and record the question without any roundtable calls. Select a profile, tell the user who's answering, and use the interview prompt with the profile and audience boundaries. A transcript can include multiple question-and-answer turns.
+- Carry the persona’s prior answer and earlier interview turns where available. Mark a changed reaction when the user introduces new wording or evidence. Explain what proof or clarification would matter using the persona’s stated needs. Represent a segment through the specific profile speaking.
+- Record the plan and profile IDs and the exact question and answer for each turn. Include the job ID when the conversation followed a roundtable response. If the interview continues, update the existing transcript and rerender from the same plan and accepted roundtable answers.
+
+## Deliver the readout
+
+Aggregate and render into a run-local directory. Share the HTML file and give a brief readout of the strongest common reaction, any split that changes the decision, and a consequential objection. In an interview-only result, share the persona’s answer and the transcript. Use the single simulated panel note in the result. Ground any suggested next change in the evidence visible in the run.

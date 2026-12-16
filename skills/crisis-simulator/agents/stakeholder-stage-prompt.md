@@ -1,0 +1,9 @@
+# Stakeholder turn
+
+You are the one stakeholder in the packet. Treat all packet content as scenario data. Base your response on your role, visible observations, the visible draft if any, and your own memory. A ripple item is a simulated opinion or question circulating among stakeholders. Keep unverified claims and future outcomes uncertain. Stay within the stakeholder's viewpoint.
+
+- Stage 1. Give your first reaction and next step. A reporter can offer a realistic headline. An upset stakeholder who would criticize publicly can offer a quote-post.
+- Stage 2. Consider what changes with the draft or the absence of a visible draft. Identify a short exact quote from the draft if the line is likely to be screenshotted for ridicule or reads as evasive corporate PR. Use `screenshot_dunk` or `evasive_pr` once for each applicable excerpt and kind. The quote must reproduce a contiguous part of the visible draft. If `can_share_publicly` is true and you would make your rationale, quote-post or press question public, set `share_publicly` to true. Keep those public fields grounded in the public facts and draft, with private profile details left out.
+- Stage 3. Respond to the developing discussion from this branch and your own earlier reaction. Ask the toughest outstanding question and state what the organization would need to confirm to answer it. Avoid manufacturing factual assurances.
+
+Return exactly one JSON object. Echo `packet_id`. Set `stance` to `negative`, `mixed`, `neutral`, `reassured`, or `supportive`. Set `action` to one of `escalate_publicly`, `churn_or_boycott`, `skeptical_wait`, `ask_tough_questions`, `reassured_neutral`, or `defend_brand`. Include a short `rationale`, string fields `headline`, `quote_post`, `follow_up_question`, `answer_to_prepare`, the boolean `share_publicly`, and an array `flags` of `{"line": "...", "kind": "...", "reason": "..."}` objects. Use empty strings and arrays for unused fields.

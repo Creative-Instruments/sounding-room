@@ -1,0 +1,22 @@
+{
+  "name": "creative-instruments-sounding-room",
+  "description": "Ten SoundingRoom skills and the soundingroom-agent delegate from Creative Instruments, including moderated focus groups, SoundingRoom Help, and SoundingRoom Mode. The suite includes model-conditional ad screening and crisis rehearsal with subscription-backed Concordia.",
+  "interface": {
+    "displayName": "SoundingRoom"
+  },
+  "plugins": [
+    {
+      "name": "sounding-room",
+      "version": "2.1.0",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Marketing"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "creative-instruments-sounding-room",
+  "description": "Ten SoundingRoom skills and the soundingroom-agent delegate from Creative Instruments, including moderated focus groups, SoundingRoom Help, and SoundingRoom Mode.",
+  "owner": {
+    "name": "Creative Instruments"
+  },
+  "plugins": [
+    {
+      "name": "sounding-room",
+      "version": "2.1.0",
+      "source": "./",
+      "strict": true,
+      "skills": [
+        "./skills/ask-the-panel",
+        "./skills/audience-ad-testing-lab",
+        "./skills/audience-data-lab",
+        "./skills/audience-panel-builder",
+        "./skills/content-simulator",
+        "./skills/crisis-simulator",
+        "./skills/focus-group-moderator",
+        "./skills/real-world-outcome-data-prep",
+        "./skills/soundingroom-help",
+        "./skills/soundingroom-mode"
+      ],
+      "description": "Ten SoundingRoom skills cover audience data, reusable panels, messaging feedback, moderated focus groups, content simulation, crisis rehearsal with optional subscription-backed Concordia, model-conditional ad screening, campaign outcome prep, SoundingRoom Help, and SoundingRoom Mode. The soundingroom-agent delegate supports end-to-end workflows.",
+      "category": "marketing",
+      "tags": [
+        "audience-research",
+        "audience-panels",
+        "messaging",
+        "content-testing",
+        "crisis-rehearsal",
+        "advertising"
+      ]
+    }
+  ]
+}

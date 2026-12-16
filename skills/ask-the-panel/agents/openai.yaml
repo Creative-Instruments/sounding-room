@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ask the Panel"
+  short_description: "Get reactions from a simulated audience panel"
+  default_prompt: "Use $ask-the-panel to get audience feedback on my draft or ask a persona a follow-up question."

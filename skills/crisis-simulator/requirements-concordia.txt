@@ -1,0 +1,6 @@
+gdm-concordia>=2.4.0,<3
+numpy>=1.26
+google-genai>=1.39,<3
+openai>=1.67,<3
+anthropic>=0.49,<1
+ollama>=0.4,<1

@@ -1,0 +1,41 @@
+{
+  "name": "sounding-room",
+  "version": "2.1.0",
+  "description": "Ten SoundingRoom skills cover audience data, reusable panels, messaging feedback, moderated focus groups, content simulation, crisis rehearsal with optional subscription-backed Concordia, model-conditional ad screening, campaign outcome prep, SoundingRoom Help, and SoundingRoom Mode. The soundingroom-agent delegate supports end-to-end workflows.",
+  "author": {
+    "name": "Creative Instruments",
+    "url": "https://github.com/Creative-Instruments"
+  },
+  "homepage": "https://github.com/Creative-Instruments/sounding-room",
+  "repository": "https://github.com/Creative-Instruments/sounding-room",
+  "license": "Apache-2.0",
+  "keywords": [
+    "audience-research",
+    "audience-panels",
+    "messaging",
+    "content-testing",
+    "crisis-rehearsal",
+    "creative-testing",
+    "advertising"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "SoundingRoom",
+    "shortDescription": "Test content, moderate focus groups, and rehearse crises.",
+    "longDescription": "Build a research-backed audience panel or start with a quick audience. Use the same panel to get feedback on messaging, compare content and offers, moderate a focus group, rehearse crisis responses, or screen finished ads. Prepare private audience evidence and real campaign results when your study calls for them. Open SoundingRoom Help for recipes or use SoundingRoom Mode to run a workflow across skills. Crisis rehearsal can use Concordia with your existing Codex or Claude subscription.",
+    "developerName": "Creative Instruments",
+    "category": "Marketing",
+    "capabilities": [
+      "Research",
+      "Analysis",
+      "Interactive",
+      "Write"
+    ],
+    "brandColor": "#176B5B",
+    "defaultPrompt": [
+      "Ask my audience panel what makes this positioning credible.",
+      "Compare these two pricing page offers with a panel of operations leads.",
+      "Rehearse how stakeholders might respond to this statement."
+    ]
+  }
+}
