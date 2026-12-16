@@ -1,15 +1,35 @@
+# Local environment and secrets
+.env
+.env.*
+
+# Python virtual environments
+.venv/
+venv/
+env/
+.soundingroom-venv/
+
+# Caches and local tool settings
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
 .DS_Store
+.claude/settings.local.json
+.gemini-extension-install.json
+
+# Build and verification outputs
 tmp/
 dist/
 *.egg-info/
 /build/
 *-workspace/
+.verify-runs/
+/tests/output/
+/tests/runs/
 
-# Product regression tests are public. Comparative evals, ablations, and
-# optimization artifacts are maintained in InnovAItion Partners' private
-# skills-development repository.
+# Local maintainer evaluations and reports
 /evals/
 /tests/evals-v2/
 /tests/
@@ -18,15 +38,7 @@ dist/
 /dogfood/
 /optimizer-reports/
 
-# Maintainer-only implementation history belongs in the private sidecar.
-/docs/su?erpowers/
-
-# Generated local test and evaluation output.
-/tests/output/
-/tests/runs/
-.verify-runs/
-
-# Security audit and agent workflows
+# Local audit and workflow files
 /.gemini_security/
 /.superpowers/
 /docs/superpowers/
