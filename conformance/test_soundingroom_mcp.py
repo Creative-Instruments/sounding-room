@@ -117,7 +117,10 @@ class MCPConformance(unittest.TestCase):
     def exchange(self, *messages, framed=False, **options):
         completed = self.process(b"".join(encode(message, framed) for message in messages), **options)
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertEqual(completed.stderr, b"")
+        if options.get("confined", True):
+            self.assertEqual(completed.stderr, b"")
+        else:
+            self.assertIn(b"Warning: MCP has no workspace root", completed.stderr)
         return decode_frames(completed.stdout, framed)
 
     def call(self, tool, arguments=None, *, expect_error=False, framed=False, **options):
@@ -202,13 +205,14 @@ class MCPConformance(unittest.TestCase):
                 self.assertEqual(batch, [{"jsonrpc": "2.0", "id": 3, "result": {}}])
                 self.assertEqual(ping["result"], {})
 
-    def test_bad_content_length_header_recovers(self):
-        payload = b"Content-Length: invalid\r\n\r\n" + encode(request("ping"), framed=True)
-        completed = self.process(payload)
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        malformed, ping = decode_frames(completed.stdout, True)
-        self.assertEqual(malformed["error"]["code"], -32700)
-        self.assertEqual(ping["result"], {})
+    def test_bad_content_length_header_stops_the_stream(self):
+        for length in (b"invalid", str(mcp_server.MAX_FRAME + 1).encode(), b"1" * 9000):
+            with self.subTest(length_bytes=len(length)):
+                header = b"Content-Length: " + length + b"\r\n\r\n"
+                completed = self.process(header + encode(request("ping")))
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                [malformed] = decode_frames(completed.stdout, True)
+                self.assertEqual(malformed["error"]["code"], -32700)
 
     def test_static_resource_allowlist(self):
         [response] = self.exchange(request("resources/list"))
@@ -262,6 +266,7 @@ class MCPConformance(unittest.TestCase):
         doctor = self.call("soundingroom_doctor", env={**self.env, "OPENAI_API_KEY": fake_key})
         self.assertEqual(set(doctor["skills"]), SKILLS)
         self.assertTrue(doctor["ready"])
+        self.assertEqual(doctor["missing_scripts"], [])
         self.assertEqual(doctor["agents"], {"soundingroom-agent": True})
         self.assertEqual(doctor["python"], sys.version.split()[0])
         self.assertTrue(doctor["api_keys"]["OPENAI_API_KEY"])
@@ -275,6 +280,15 @@ class MCPConformance(unittest.TestCase):
         self.assertEqual(focus["display_name"], "Focus Group Moderator")
         self.assertIn("4–8 audience personas", focus["description"])
         self.assertIn("moderated-focus-group", {playbook["slug"] for playbook in listing["playbooks"]})
+        partial = self.outside / "partial"
+        for path in [*(f"skills/{slug}/SKILL.md" for slug in SKILLS), "agents/soundingroom-agent.md"]:
+            item = partial / path
+            item.parent.mkdir(parents=True, exist_ok=True)
+            item.touch()
+        incomplete = self.call("soundingroom_doctor", options=("--repo-root", str(partial)))
+        self.assertTrue(all(incomplete["skills"].values()))
+        self.assertFalse(incomplete["ready"])
+        self.assertIn("skills/audience-ad-testing-lab/scripts/render-dashboard.py", incomplete["missing_scripts"])
 
     def test_mode_doctor_uses_workspace_when_launched_elsewhere(self):
         panel = self.write_json("saved-audience-panel.json", {})
@@ -390,8 +404,11 @@ class MCPConformance(unittest.TestCase):
         result = self.call("soundingroom_mode_doctor", {"search_dir": str(self.outside)},
                            options=("--workspace-root", str(self.outside)))
         self.assertEqual(result["result"]["saved_panels"], [str(panel)])
-        unrestricted = self.call("soundingroom_mode_doctor", {"search_dir": "../outside"}, confined=False)
+        unrestricted = self.call("soundingroom_mode_doctor", {"search_dir": str(self.outside)}, confined=False)
         self.assertEqual(unrestricted["result"]["saved_panels"], [str(panel)])
+        rejected = self.call("soundingroom_mode_doctor", {"search_dir": "../outside"},
+                             confined=False, expect_error=True)
+        self.assertIn("traversal", rejected["error"])
 
     def test_plugin_root_never_writable_even_when_workspace_allows_it(self):
         target = ROOT / "README.md"

@@ -268,7 +268,7 @@ def _is_superpowers_path(part: str) -> bool:
     )
 
 
-def _is_excluded_runtime_path(path: PurePosixPath) -> bool:
+def _is_excluded_runtime_path(path: PurePosixPath, *, is_directory: bool = False) -> bool:
     relative = _validated_inventory_path(path, label="runtime path")
     if any(_is_beneath_or_equal(relative, root) for root in _EXCLUDED_ROOTS):
         return True
@@ -281,7 +281,9 @@ def _is_excluded_runtime_path(path: PurePosixPath) -> bool:
         return True
     if relative.name in _EXCLUDED_FILENAMES:
         return True
-    return relative.suffix in _EXCLUDED_SUFFIXES
+    return relative.suffix in _EXCLUDED_SUFFIXES or (
+        is_directory and (relative == PurePosixPath("build") or relative.name.endswith(".egg-info"))
+    )
 
 
 
@@ -454,6 +456,8 @@ def _inventory_directory(
         ):
             continue
         before = _stat_child(directory, name)
+        if stat.S_ISDIR(before.st_mode) and _is_excluded_runtime_path(relative, is_directory=True):
+            continue
         identity = _node_identity(before)
         if stat.S_ISLNK(before.st_mode):
             raise RuntimeGuardError(
@@ -766,6 +770,8 @@ def _observed_directory_entries(
         ):
             continue
         info = _stat_child(directory, name)
+        if stat.S_ISDIR(info.st_mode) and _is_excluded_runtime_path(relative, is_directory=True):
+            continue
         if stat.S_ISLNK(info.st_mode):
             raise RuntimeGuardError(
                 f"closed runtime inventory changed to a symlink: {relative}"

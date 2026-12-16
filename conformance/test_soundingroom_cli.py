@@ -19,7 +19,7 @@ from urllib.error import HTTPError
 
 from soundingroom import __version__
 from soundingroom.cli import main
-from soundingroom.doctor import API_KEYS, diagnose, format_report, venv_python
+from soundingroom.doctor import API_KEYS, _probe_modules, diagnose, format_report, venv_python
 from soundingroom.registry import GROUPS, SKILLS, list_skills, plugin_root
 from soundingroom.runner import RunnerError, _NoRedirects, run_workers
 from soundingroom.setup_extras import setup
@@ -51,6 +51,7 @@ class EnvironmentTests(unittest.TestCase):
         self.assertTrue(report["ready"])
         self.assertEqual(report["core"]["missing"], [])
         self.assertEqual(report["api_keys"]["OPENAI_API_KEY"], {"configured": True})
+        self.assertEqual(report["api_keys"]["GOOGLE_API_KEY"], {"configured": True})
         self.assertEqual(report["api_keys"]["APIFY_TOKEN"], {"configured": False})
         self.assertNotIn(MOCK_KEY, json.dumps(report) + format_report(report))
         for name, module in report["optional"].items():
@@ -82,8 +83,15 @@ class EnvironmentTests(unittest.TestCase):
             repo.mkdir()
             (repo / "inference.py").touch()
             with patch("soundingroom.doctor._probe_modules", return_value={"torch": True}) as probe:
-                report = diagnose(venv=target, sum_repo=repo)
-            probe.assert_called_once_with(venv_python(target))
+                for env in ({"SOUNDINGROOM_SUM_REPO": str(repo)}, {"SUM_REPO": str(repo)},
+                            {"SOUNDINGROOM_SUM_REPO": str(repo), "SUM_REPO": str(root / "missing")}):
+                    with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                        report = diagnose(venv=target)
+                        self.assertTrue(report["optional"]["sum"]["installed"])
+                with patch.dict(os.environ, {"SOUNDINGROOM_SUM_REPO": str(root / "missing")}):
+                    report = diagnose(venv=target, sum_repo=repo)
+                self.assertEqual(len(probe.call_args_list), 4)
+                probe.assert_called_with(venv_python(target))
         self.assertTrue(report["optional"]["sum"]["installed"])
         self.assertFalse(report["optional"]["sum"]["checkpoint_present"])
         self.assertIn("checkpoint missing", format_report(report))
@@ -92,6 +100,20 @@ class EnvironmentTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "-m", "soundingroom", "doctor", "--json"],
                                 cwd=ROOT, check=True, text=True, capture_output=True)
         self.assertTrue(json.loads(result.stdout)["ready"])
+
+    def test_doctor_isolates_slow_imports_and_scrubs_probe_environment(self):
+        def execute(command, **kwargs):
+            modules = command[4:]
+            self.assertNotIn("GOOGLE_API_KEY", kwargs["env"])
+            if "torch" in modules or "sentence_transformers" in modules:
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            return SimpleNamespace(stdout=json.dumps(dict.fromkeys(modules, True)))
+
+        with (patch.dict(os.environ, {"GOOGLE_API_KEY": MOCK_KEY}),
+              patch("soundingroom.doctor.subprocess.run", side_effect=execute) as probe):
+            observed = _probe_modules(Path(sys.executable))
+        self.assertEqual(observed, {"duckdb": True, "concordia": True, "openpyxl": True})
+        self.assertEqual(probe.call_count, 3)
 
     @patch("soundingroom.setup_extras.subprocess.run")
     def test_setup_orders_commands_and_has_no_dry_run_side_effects(self, execute):
@@ -170,6 +192,43 @@ class EnvironmentTests(unittest.TestCase):
                     setup(["concordia"], venv=target)
                 self.assertEqual(execute.call_count, 1)
                 doctor.assert_not_called()
+
+
+    def test_sum_clone_publishes_a_complete_checkout_and_cleans_failures(self):
+        for clone_result in ("failed", "incomplete", "complete"):
+            with self.subTest(clone_result=clone_result), TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                target = root / "env"
+                checkout = root / "models" / "SUM"
+                python = venv_python(target)
+                python.parent.mkdir(parents=True)
+                python.touch()
+                (target / "pyvenv.cfg").touch()
+
+                def execute(command, **kwargs):
+                    self.assertNotIn("GOOGLE_API_KEY", kwargs["env"])
+                    if command[:2] != ["git", "clone"]:
+                        return SimpleNamespace(returncode=0, stdout=str(target))
+                    staged = Path(command[-1])
+                    self.assertTrue(staged.is_relative_to(checkout.parent))
+                    self.assertFalse(checkout.exists())
+                    staged.mkdir()
+                    if clone_result == "complete":
+                        (staged / "inference.py").touch()
+                    return SimpleNamespace(returncode=1 if clone_result == "failed" else 0)
+
+                health = {"ready": True, "optional": {"sum": {"installed": True}}}
+                with (patch.dict(os.environ, {"GOOGLE_API_KEY": MOCK_KEY}),
+                      patch("soundingroom.setup_extras.subprocess.run", side_effect=execute),
+                      patch("soundingroom.setup_extras.diagnose", return_value=health)):
+                    if clone_result == "complete":
+                        self.assertTrue(setup(["sum"], venv=target, sum_dir=checkout)["ready"])
+                        self.assertTrue((checkout / "inference.py").is_file())
+                        self.assertEqual(list(checkout.parent.iterdir()), [checkout])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Git clone failed|no inference.py"):
+                            setup(["sum"], venv=target, sum_dir=checkout)
+                        self.assertEqual(list(checkout.parent.iterdir()), [])
 
 
 class RoutingTests(unittest.TestCase):
@@ -335,7 +394,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(job["variant_id"], "option-1")
             self.assertEqual(job["public_thread_context"], [{"text": "I saw this."}])
             self.assertEqual(job["exposure"]["notes"], [
-                "[local path removed]", "[local path removed]", "https://example.org/page",
+                "[local path removed]", "assets/asset.png", "https://example.org/page",
             ])
             self.assertNotIn("hidden-", json.dumps(job))
             self.assertNotIn(f"Lamp description {1 - index}", json.dumps(job))
@@ -345,6 +404,46 @@ class RunnerTests(unittest.TestCase):
 
         self.dispatch(transport=transport, max_workers=2)
         self.assertEqual([row["reaction"] for row in self.rows()], ["response-0", "response-1"])
+
+    def test_marketing_copy_and_job_id_reach_model_verbatim_with_redaction_counts(self):
+        os.environ["OPENAI_API_KEY"] = MOCK_KEY
+        copy = "Only $9 /month. Join /r/skincare or see acme.com/deals.html"
+        job_id = "jobs/promotion.html"
+        references = [
+            "/Users/alice/brief.txt", "~/Desktop/ad.png", "file:///tmp/secret.csv",
+            r"C:\Users\Alice\notes.txt", r"\\agency-server\share\brief.txt", r"~\Desktop\notes.txt",
+            "--input=/Volumes/work/ad.png", "Attachment:/srv/files/source.csv", "https://acme.com/?next=/tmp/offers",
+            "acme.com/search?next=/home/offers", "/collections/skincare/serums",
+            '"/Users/Alice Smith/Q3 brief.docx"', "`/Volumes/Shared Drive/Brand notes.md`",
+            r"'C:\Program Files\Campaign Tool\sample.txt'",
+        ]
+        self.prompt.write_text("Write a reaction. Reference `/mnt/agency files/input.txt`", encoding="utf-8")
+        self.jobs.write_text(json.dumps([{
+            "job_id": job_id,
+            "content": copy,
+            "references": references,
+            "assetPath": "assets/campaign.png",
+        }]))
+
+        def transport(request, _timeout):
+            self.assertIn("[local path removed]", json.loads(request.data)["messages"][0]["content"])
+            self.assertNotIn("/mnt/agency", request.data.decode())
+            self.assertEqual(request_job(request, "openai"), {
+                "job_id": job_id,
+                "content": copy,
+                "references": ["[local path removed]"] * 6 + [
+                    "--input=[local path removed]", "Attachment:[local path removed]", *references[8:11],
+                    '"[local path removed]"', "`[local path removed]`", "'[local path removed]'",
+                ],
+            })
+            return provider_answer("openai", "{}")
+
+        for options in ({"dry_run": True}, {"transport": transport}):
+            with self.subTest(dry_run=options.get("dry_run", False)):
+                result = self.dispatch(**options)
+                self.assertEqual(result["local_paths_redacted"], 12)
+                self.assertEqual(result["metadata_fields_removed"], 1)
+        self.assertEqual(self.rows()[0]["job_id"], job_id)
 
     def test_round_two_uses_its_own_stance_and_public_replies(self):
         os.environ["GEMINI_API_KEY"] = MOCK_KEY
@@ -468,6 +567,12 @@ class RunnerTests(unittest.TestCase):
         self.prompt.write_text(f"Credential material appeared here: {MOCK_KEY}")
         with self.assertRaisesRegex(RunnerError, "Remove credential material"):
             self.dispatch(transport=self.network)
+        self.prompt.write_text("Write a response.", encoding="utf-8")
+        os.environ["GOOGLE_API_KEY"] = google_key = "fictional-google-secret"
+        with self.assertRaisesRegex(RunnerError, "returned credential material") as caught:
+            self.dispatch(transport=lambda *_: provider_answer("openai", json.dumps({"echo": google_key})))
+        self.assertNotIn(google_key, str(caught.exception))
+        self.assertFalse(self.output.exists())
 
     def test_output_refuses_input_paths_symlinks_and_hardlinks(self):
         alias = self.root / "alias"

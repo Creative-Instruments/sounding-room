@@ -114,6 +114,10 @@ SKILLS = (
 GROUPS = MappingProxyType({skill.group: skill for skill in SKILLS if skill.group is not None})
 
 
+def registered_scripts() -> tuple[Path, ...]:
+    return tuple(dict.fromkeys(skill.script(action) for skill in SKILLS for action in skill.commands))
+
+
 def plugin_root() -> Path:
     """Locate source assets adjacent to the package or at an explicit override."""
     override = os.environ.get("SOUNDINGROOM_ROOT")

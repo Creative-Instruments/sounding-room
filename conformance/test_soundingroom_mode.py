@@ -211,8 +211,8 @@ class SoundingRoomSessionTests(unittest.TestCase):
         sum_root = self.workspace / "sum"
         sum_root.mkdir()
         (sum_root / "inference.py").touch()
-        result = self.cli("--json", "doctor", "--repo", ROOT, "--search-dir", self.workspace,
-                          "--sum-repo", sum_root)
+        with patch.dict("os.environ", {"SOUNDINGROOM_SUM_REPO": str(sum_root), "SUM_REPO": str(sum_root / "missing")}):
+            result = self.cli("--json", "doctor", "--repo", ROOT, "--search-dir", self.workspace)
         self.assertEqual(0, result.returncode, result.stderr)
         data = json.loads(result.stdout)
         self.assertEqual(str(ROOT), data["plugin_root"])

@@ -699,7 +699,7 @@ def doctor(args):
         concordia = version("gdm-concordia")
     except PackageNotFoundError:
         concordia = None
-    sum_repo = args.sum_repo or os.environ.get("SUM_REPO")
+    sum_repo = args.sum_repo or os.environ.get("SOUNDINGROOM_SUM_REPO") or os.environ.get("SUM_REPO")
     sum_root = Path(sum_repo).expanduser().resolve() if sum_repo else None
     panels = []
     states = []

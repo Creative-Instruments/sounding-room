@@ -25,7 +25,13 @@ SERVER_NAME = "soundingroom-mcp"
 VERSION = "2.2.0"
 PROTOCOLS = ("2025-03-26", "2024-11-05")
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(PACKAGE_ROOT))
+
+from soundingroom.registry import registered_scripts
+
 MAX_FRAME = 8 * 1024 * 1024
+MAX_HEADER_LINE = 8192
 MAX_CAPTURE = 64 * 1024
 DEFAULT_TIMEOUT = 120
 MAX_TIMEOUT = 600
@@ -466,7 +472,7 @@ class Server:
         path = Path(raw)
         if expand_user:
             path = path.expanduser()
-        if self.roots and ".." in path.parts:
+        if ".." in path.parts:
             raise InvalidParams("Path traversal with '..' is prohibited.")
         path = ((base or self.cwd) / path).resolve()
         if not self.in_workspace(path):
@@ -499,9 +505,17 @@ class Server:
         skills = {slug: (self.repo / "skills" / slug / "SKILL.md").is_file()
                   for slug in SKILLS.values()}
         agents = {AGENT: (self.repo / "agents" / f"{AGENT}.md").is_file()}
+        scripts = set(registered_scripts()) | {tool.script for tool in TOOLS.values() if tool.script is not None}
+        missing_scripts = []
+        for script in sorted(scripts):
+            try:
+                self.repo_file(script)
+            except InvalidParams:
+                missing_scripts.append(script.as_posix())
         return {
-            "ready": sys.version_info >= (3, 11) and all(skills.values()) and all(agents.values()),
+            "ready": sys.version_info >= (3, 11) and all(skills.values()) and all(agents.values()) and not missing_scripts,
             "python": sys.version.split()[0], "skills": skills, "agents": agents, "optional_modules": modules,
+            "missing_scripts": missing_scripts,
             "clis": {name: shutil.which(name) is not None for name in ("claude", "codex", "gemini")},
             "api_keys": {name: bool(os.environ.get(name)) for name in KEY_NAMES},
         }
@@ -699,17 +713,13 @@ class Server:
     def run_workers(self, args):
         if not Path(__file__).with_name("runner.py").is_file():
             return {"error": "The SoundingRoom isolated runner is unavailable in this installation."}, True
-        # Direct script invocation only places the package directory on sys.path.
         with open(os.devnull, "w", encoding="utf-8") as sink, redirect_stdout(sink), redirect_stderr(sink):
-            sys.path.insert(0, str(PACKAGE_ROOT))
             try:
                 from soundingroom.runner import run_workers
 
                 result = run_workers(**args, allow_network_llm=True)
             except Exception as exc:
                 return {"error": f"Isolated runner failed: {exc}"}, True
-            finally:
-                sys.path.pop(0)
         return result, False
 
     def tool_result(self, name, supplied):
@@ -821,34 +831,33 @@ def read_line(stream: BinaryIO, limit: int) -> bytes:
 
 def read_frame(stream):
     """Return (framed, payload); None payload denotes an invalid frame."""
-    while line := read_line(stream, MAX_FRAME):
-        if not line.strip():
-            continue
+    while line := stream.readline(MAX_HEADER_LINE + 1):
         if not line.lower().startswith((b"content-length:", b"content-type:")):
+            if len(line) > MAX_HEADER_LINE and not line.endswith(b"\n"):
+                line += read_line(stream, MAX_FRAME - len(line))
+            if not line.strip():
+                continue
             return False, line if len(line) <= MAX_FRAME else None
 
         length = None
-        valid = True
         while line and line not in (b"\r\n", b"\n"):
+            if len(line) > MAX_HEADER_LINE:
+                return True, None
             name, separator, value = line.partition(b":")
             if name.lower() == b"content-length":
                 size = value.strip()
                 if length is not None or not size.isdigit() or len(size) > 10:
-                    valid = False
-                else:
-                    length = int(size)
+                    return True, None
+                length = int(size)
+                if length > MAX_FRAME:
+                    return True, None
             elif not separator or name.lower() != b"content-type":
-                valid = False
-            line = read_line(stream, 8192)
+                return True, None
+            line = stream.readline(MAX_HEADER_LINE + 1)
         if length is None or not line:
             return True, None
-        if length > MAX_FRAME:
-            # Discard an oversized body without allocating its advertised length.
-            while length and (chunk := stream.read(min(8192, length))):
-                length -= len(chunk)
-            return True, None
         payload = stream.read(length)
-        return True, payload if valid and len(payload) == length else None
+        return True, payload if len(payload) == length else None
     return None
 
 
@@ -879,6 +888,9 @@ def serve(server, source, output):
         else:
             output.write(serialized + b"\n")
         output.flush()
+        if framed and payload is None:
+            # The next message boundary is unknown after a failed frame.
+            return
 
 
 def main(argv=None) -> int:
@@ -910,6 +922,9 @@ def main(argv=None) -> int:
     if args.list_tools:
         print(dump_json(server.catalog()))
         return 0
+    if not roots:
+        print("Warning: MCP has no workspace root. Pass --workspace-root to confine tool file access.",
+              file=sys.stderr)
     try:
         serve(server, sys.stdin.buffer, sys.stdout.buffer)
     except BrokenPipeError:

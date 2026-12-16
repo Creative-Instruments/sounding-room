@@ -3,6 +3,8 @@ __pycache__/
 .DS_Store
 tmp/
 dist/
+*.egg-info/
+/build/
 *-workspace/
 
 # Product regression tests are public. Comparative evals, ablations, and

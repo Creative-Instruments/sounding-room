@@ -14,7 +14,10 @@
     "mcpServers": {
       "soundingroom": {
         "command": "soundingroom-mcp",
-        "args": ["--workspace-root", "/path/to/agency-runs"]
+        "args": ["--workspace-root", "/path/to/agency-runs"],
+        "env": {
+          "SOUNDINGROOM_ROOT": "/path/to/sounding-room"
+        }
       }
     }
   },
@@ -23,6 +26,7 @@
     "command": "soundingroom-mcp",
     "args": ["--workspace-root", "/path/to/agency-runs", "--allow-network-llm"],
     "env": {
+      "SOUNDINGROOM_ROOT": "/path/to/sounding-room",
       "SOUNDINGROOM_ALLOW_API_RUNNER": "1",
       "ANTHROPIC_API_KEY": "${ANTHROPIC_API_KEY}"
     }

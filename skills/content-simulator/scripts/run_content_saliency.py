@@ -111,9 +111,9 @@ def build_index(args: argparse.Namespace) -> Path:
     if provider == "SUM":
         if args.overlay:
             raise SimulationError("--overlay is only for imported_heatmap.")
-        repo = args.sum_repo or os.environ.get("SUM_REPO")
+        repo = args.sum_repo or os.environ.get("SOUNDINGROOM_SUM_REPO") or os.environ.get("SUM_REPO")
         if not repo:
-            raise SimulationError("Set --sum-repo or SUM_REPO to an existing SUM checkout.")
+            raise SimulationError("Set --sum-repo, SOUNDINGROOM_SUM_REPO, or SUM_REPO to a SUM checkout.")
         sum_repo = Path(repo).expanduser().resolve()
         if not (sum_repo / "inference.py").is_file():
             raise SimulationError(f"SUM inference.py not found in {sum_repo}")

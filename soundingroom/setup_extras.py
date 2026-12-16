@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from soundingroom.doctor import API_KEYS, DEFAULT_SUM_DIR, SUM_CHECKPOINT, diagnose, format_report, venv_python
 from soundingroom.registry import plugin_root
@@ -135,12 +136,21 @@ def setup(
             continue
         if command[0] == "git":
             checkout.parent.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(dir=checkout.parent, prefix=f".{checkout.name}-") as staging:
+                staged = Path(staging) / "checkout"
+                result = subprocess.run([*command[:-1], str(staged)], shell=False, env=env,
+                                        capture_output=True, check=False)
+                if result.returncode:
+                    raise ValueError(f"Git clone failed with exit code {result.returncode}.")
+                if not (staged / "inference.py").is_file():
+                    raise ValueError("The cloned SUM checkout has no inference.py.")
+                if checkout.exists() or checkout.is_symlink():
+                    raise ValueError("The SUM checkout destination appeared during setup. Retry with an existing checkout.")
+                staged.rename(checkout)
+            continue
         result = subprocess.run(command, shell=False, env=env, capture_output=True, check=False)
         if result.returncode:
-            operation = "Git clone" if command[0] == "git" else "Virtual environment setup or pip install"
-            raise ValueError(f"{operation} failed with exit code {result.returncode}.")
-        if command[0] == "git" and not (checkout / "inference.py").is_file():
-            raise ValueError("The cloned SUM checkout has no inference.py.")
+            raise ValueError(f"Virtual environment setup or pip install failed with exit code {result.returncode}.")
 
     health = diagnose(venv=target, sum_repo=checkout)
     ready = health["ready"] and all(health["optional"][name]["installed"] for name in plan["modules"])

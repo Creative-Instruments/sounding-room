@@ -52,6 +52,9 @@ def _run_workers(argv: list[str]) -> int:
         return _error(str(exc), as_json=args.json)
     text = (f"Dry run ready for {result['job_count']} job(s)."
             if args.dry_run else f"Collected {result['completed']} isolated worker response(s).")
+    if result["local_paths_redacted"] or result["metadata_fields_removed"]:
+        text += (f"\nInput cleanup redacted {result['local_paths_redacted']} local path(s) "
+                 f"and removed {result['metadata_fields_removed']} metadata field(s).")
     _print(result, text, as_json=args.json)
     return 0
 

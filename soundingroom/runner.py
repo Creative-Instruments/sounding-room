@@ -21,9 +21,22 @@ from soundingroom.doctor import API_KEYS
 PROVIDERS = dict(zip(("anthropic", "openai", "gemini"), API_KEYS[:3]))
 _MODEL_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 _FENCED_JSON = re.compile(r"\A\x60{3}(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*\x60{3}\Z", re.DOTALL | re.IGNORECASE)
-_LOCAL_PATH = re.compile(
-    r"""(?<![\w:/])(?:file://[^\s"'<>]+|(?:[A-Za-z]:[\\/]|\\\\|~[\\/]|\.{1,2}[\\/]|/)(?=\S)[^\s"'<>]+|(?:[\w.-]+[\\/])+[\w.-]+\.[A-Za-z0-9]{1,12}\b)""",
-    re.IGNORECASE,
+_LOCAL_ROOT = (
+    r"(?:file://|[A-Za-z]:[\\/]|\\\\[\w.-]+\\|~[\\/]|"
+    r"/(?:Users|home|private|tmp|var|opt|etc|Volumes|mnt|srv|root|System|Library)/)"
+)
+_PATH_OR_LINK = re.compile(
+    rf"""
+    (?<![^\s"'`(<\[{{:;,=])
+    (?:
+        (?:https?://|(?:[\w-]+\.)+[A-Za-z]{{2,}}(?=[/?#]))[^\s"'`<>\])}},;]+
+      | (?P<local>
+            (?P<quote>["'`]){_LOCAL_ROOT}(?:(?!(?P=quote))[^\r\n])+(?P=quote)
+          | {_LOCAL_ROOT}[^\s"'`<>\])}},;]+
+        )
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
 )
 _DISPATCH_FIELDS = {
     "variant_map", "claim_map", "canonical_variant_id", "canonical_label", "is_baseline",
@@ -32,7 +45,7 @@ _DISPATCH_FIELDS = {
     "private_reaction", "private_reactions", "private_baseline_note", "private_notes",
     "jobs", "packets", "other_seats", "other_panelists", "other_responses", "responses",
     "authorization", "proxy_authorization", "headers", "raw_headers",
-    "api_key", "x_api_key", "x_goog_api_key", "access_token",
+    "api_key", "google_api_key", "x_api_key", "x_goog_api_key", "access_token",
 }
 _FOCUS_FIELDS = {
     "participant", "baseline", "prior_turns", "public_history", "responding_to_turn_ids",
@@ -87,52 +100,73 @@ def _key_name(key: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key).lower().replace("-", "_")
 
 
-def _scrub(value, *, keep_own_private: bool = False):
-    if _object(value):
-        result = {}
-        for key, item in value.items():
-            name = _key_name(key)
-            if (name in _DISPATCH_FIELDS and not (
-                        keep_own_private and name in {"private_thought", "private_stance_now", "private_baseline_note"}
-                    )
-                    or name in {"file", "filename", "files", "path", "paths"}
-                    or name.endswith(("_path", "_paths", "_file", "_filename", "_sha256", "_hash"))
-                    or _LOCAL_PATH.search(key)):
-                continue
-            result[key] = _scrub(item)
-        return result
-    if isinstance(value, list):
-        return [_scrub(item) for item in value]
-    if isinstance(value, str):
-        return _LOCAL_PATH.sub("[local path removed]", value)
-    return value
+def _has_local_path(text: str) -> bool:
+    return any(match.group("local") for match in _PATH_OR_LINK.finditer(text))
+
+
+class _InputScrubber:
+    def __init__(self):
+        self.local_paths_redacted = 0
+        self.metadata_fields_removed = 0
+
+    def _replace_local_path(self, match: re.Match[str]) -> str:
+        if match.group("local") is None:
+            return match.group()
+        self.local_paths_redacted += 1
+        quote = match.group("quote") or ""
+        return f"{quote}[local path removed]{quote}"
+
+    def scrub(self, value, *, keep_own_private: bool = False):
+        if _object(value):
+            result = {}
+            own_fields = {"private_thought", "private_stance_now", "private_baseline_note"} if keep_own_private else set()
+            for key, item in value.items():
+                name = _key_name(key)
+                if ((name in _DISPATCH_FIELDS and name not in own_fields)
+                        or name in {"file", "filename", "files", "path", "paths"}
+                        or name.endswith(("_path", "_paths", "_file", "_filename", "_sha256", "_hash"))
+                        or _has_local_path(key)):
+                    self.metadata_fields_removed += 1
+                    continue
+                if name in {"job_id", "packet_id"} and isinstance(item, str):
+                    if _has_local_path(item):
+                        raise RunnerError("Worker identifiers must be path-free.")
+                    result[key] = item
+                else:
+                    result[key] = self.scrub(item)
+            return result
+        if isinstance(value, list):
+            return [self.scrub(item) for item in value]
+        if isinstance(value, str):
+            return _PATH_OR_LINK.sub(self._replace_local_path, value)
+        return value
 
 
 def _pick(data: dict, keys: set[str]) -> dict:
     return {key: value for key, value in data.items() if key in keys}
 
 
-def _focus_job(job: dict) -> dict:
+def _focus_job(job: dict, scrubber: _InputScrubber) -> dict:
     participant_id = job["participant"].get("participant_id")
     topic_id, round_number = job.get("topic_id"), job.get("round")
     if (not isinstance(participant_id, str) or not participant_id
             or not isinstance(topic_id, str) or not topic_id or type(round_number) is not int or round_number < 1):
         raise RunnerError("A Focus Group packet needs a participant ID, topic ID, and round.")
-    packet = _scrub(_pick(job, _FOCUS_FIELDS - {"baseline", "prior_turns", "public_history"}))
+    packet = scrubber.scrub(_pick(job, _FOCUS_FIELDS - {"baseline", "prior_turns", "public_history"}))
     packet["job_id"] = packet.get("job_id") or packet.get("packet_id") or f"{topic_id}-r{round_number}-{participant_id}"
     baseline = job.get("baseline")
     if _object(baseline) and baseline.get("participant_id") == participant_id:
-        packet["baseline"] = _scrub(baseline, keep_own_private=True)
+        packet["baseline"] = scrubber.scrub(baseline, keep_own_private=True)
     for field in ("prior_turns", "public_history"):
         rows = job.get(field, [])
         if not isinstance(rows, list) or any(not _object(row) for row in rows):
             raise RunnerError("Focus Group history must contain JSON objects.")
         if field == "prior_turns":
-            packet[field] = [_scrub(row, keep_own_private=True) for row in rows
+            packet[field] = [scrubber.scrub(row, keep_own_private=True) for row in rows
                              if row.get("participant_id") == participant_id]
         else:
-            packet[field] = [_scrub(_pick(row, _PUBLIC_TURN_FIELDS)) for row in rows]
-    packet["participant_id"] = _scrub(participant_id)
+            packet[field] = [scrubber.scrub(_pick(row, _PUBLIC_TURN_FIELDS)) for row in rows]
+    packet["participant_id"] = packet["participant"]["participant_id"]
     return packet
 
 
@@ -162,7 +196,7 @@ def _ask_jobs(plan: dict, jobs: list[dict]) -> list[dict]:
     return prepared
 
 
-def _jobs_from(document) -> list[dict]:
+def _jobs_from(document, scrubber: _InputScrubber) -> list[dict]:
     if _object(document):
         if "jobs" in document or "packets" in document:
             if "jobs" in document and "packets" in document:
@@ -182,9 +216,9 @@ def _jobs_from(document) -> list[dict]:
     seen = set()
     for job in jobs:
         if _object(job.get("participant")) and "moderator_prompt" in job:
-            packet = _focus_job(job)
+            packet = _focus_job(job, scrubber)
         else:
-            packet = _scrub(job)
+            packet = scrubber.scrub(job)
             for field, identity in (("panelist", "panelist_id"), ("scenario", "scenario_id")):
                 if _object(packet.get(field)) and identity in packet[field]:
                     packet[identity] = packet[field][identity]
@@ -201,7 +235,7 @@ def _jobs_from(document) -> list[dict]:
                 raise RunnerError("Content Simulator jobs must use blind exposure IDs. Regenerate the jobs with the current planner.")
         job_id = packet.get("job_id")
         if (not isinstance(job_id, str) or not job_id.strip() or job_id in seen
-                or "[local path removed]" in job_id or _LOCAL_PATH.search(job_id)):
+                or "[local path removed]" in job_id or _has_local_path(job_id)):
             raise RunnerError("Every job needs a unique, non-empty, path-free job ID.")
         seen.add(job_id)
         prepared.append(packet)
@@ -358,7 +392,8 @@ def run_workers(
             raise RunnerError("Output must be a file in an existing directory.")
         document = _load_json(inputs[0].read_text(encoding="utf-8"))
         prompt = inputs[1].read_text(encoding="utf-8")
-        jobs = _jobs_from(document)
+        scrubber = _InputScrubber()
+        jobs = _jobs_from(document, scrubber)
         serialized = [json.dumps(job, ensure_ascii=False, allow_nan=False) for job in jobs]
         for payload in [prompt, *serialized]:
             payload.encode("utf-8")
@@ -372,7 +407,12 @@ def run_workers(
     secrets = tuple(value for name in API_KEYS if (value := os.environ.get(name, "").strip()))
     if any(_contains_secret(item, secrets) for item in (prompt, model, jobs)):
         raise RunnerError("Remove credential material from the worker inputs.")
-    summary = {"provider": provider, "model": model, "job_count": len(jobs), "dry_run": dry_run}
+    prompt = scrubber.scrub(prompt)
+    summary = {
+        "provider": provider, "model": model, "job_count": len(jobs), "dry_run": dry_run,
+        "local_paths_redacted": scrubber.local_paths_redacted,
+        "metadata_fields_removed": scrubber.metadata_fields_removed,
+    }
     if dry_run:
         return summary
 

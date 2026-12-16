@@ -80,6 +80,8 @@ Follow the upstream inference instructions for your platform. Place `sum_model.p
 
 Set the intended focal area up front. In Content Simulator, collect all reactions, including Public Ripple when enabled, before generating or importing heatmaps. In Ad Testing Lab, finish reactions and finalist scoring and approve the finalist roster before revealing the required overlays. Keep overlays and attention metadata out of worker prompts. Use heatmaps to diagnose predicted visual prominence. The accepted reaction records determine the simulation scores and rankings. See the [Ad Testing Lab attention contract](../../skills/audience-ad-testing-lab/references/visual-attention-saliency.md) and [Content Simulator workflow](../../skills/content-simulator/SKILL.md).
 
+For CLI doctor, session doctor, and Content Simulator saliency, `--sum-repo` takes precedence over `SOUNDINGROOM_SUM_REPO`, with `SUM_REPO` as the legacy environment fallback.
+
 For Content Simulator, an overlay produced by Attention Insight, Neurons, EyeQuant, or another documented provider can be imported without a GPU. Use a same-size PNG from the exact tested original and name its method in the evidence. Add an `--overlay` for each planned image. Run this from the release checkout after reactions are complete.
 
 ```bash
@@ -168,7 +170,7 @@ soundingroom run-workers \
   --allow-network-llm
 ```
 
-Use `--dry-run --json` to validate the inputs without dispatching or writing responses. Use `--max-workers` to cap concurrency and `--timeout` to set the timeout for each provider request in seconds. The runner sends text, including captions present in the job packets. Use a vision-capable host with the original assets for reactions to visual material.
+Use `--dry-run --json` to validate the inputs without dispatching or writing responses. Use `--max-workers` to cap concurrency and `--timeout` to set the timeout for each provider request in seconds. The runner sends text, including captions present in the job packets. The summary reports the number of local paths redacted and metadata fields removed. Use a vision-capable host with the original assets for reactions to visual material.
 
 Start a fresh provider request per job. Supply only the scoped persona context and approved material for that job. Keep full plans, variant identity maps, credentials, and other workers’ responses outside the request. A staged workflow can include its own approved public signals in the packet. Return validated records to the workflow’s next step. Keep secrets out of arguments, prompts, result files, and logs. Record the run ID, stage, job count, and exit status without dumping process environments, request headers, or worker payloads.
 
@@ -203,7 +205,7 @@ Keep configured checkout and model paths inside the allowlisted workspace roots.
 
 The stdio server handles one request at a time. The worker tool returns when the batch completes or fails, and its timeout applies per provider call. For long batches, run the CLI worker separately from the server that handles interactive tools.
 
-Copy the named scenario from [MCP client configs](../examples/mcp-client-configs.json) and replace placeholder paths with absolute paths. Use absolute executable paths if the GUI or service cannot find the commands on its `PATH`.
+Copy the named scenario from [MCP client configs](../examples/mcp-client-configs.json) and replace placeholder paths with absolute paths. Use absolute executable paths if the GUI or service cannot find the commands on its `PATH`. For Cursor and agency deployments, point `SOUNDINGROOM_ROOT` at the full release checkout. This lets both editable and non-editable installs locate the skills and guides.
 
 | Host | What to copy |
 | --- | --- |

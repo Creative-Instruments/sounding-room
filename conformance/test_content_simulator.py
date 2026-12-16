@@ -1881,7 +1881,7 @@ class TestContentReviewRegressions(unittest.TestCase):
             "for suffix in ('saliencymap', 'overlay'):\n"
             f"    (Path(a.output_path) / f'original_{{suffix}}.png').write_bytes({_fixture_png((249, 45, 23))!r})\n"
         )
-        with patch.dict("os.environ", {"SUM_REPO": str(fake_sum)}):
+        with patch.dict("os.environ", {"SOUNDINGROOM_SUM_REPO": str(fake_sum), "SUM_REPO": ""}):
             proc = self.run_saliency("--provider", "sum", "--from-pretrained", "test-model")
         self.assertEqual(proc.returncode, 0, (proc.stdout, proc.stderr))
         index = Path(json.loads(proc.stdout)["index_path"])

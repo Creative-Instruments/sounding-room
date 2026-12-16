@@ -523,6 +523,15 @@ else:
             ),
             identity,
         )
+        for relative in ("soundingroom.egg-info/PKG-INFO", "build/lib/soundingroom/__init__.py"):
+            generated = root / relative
+            generated.parent.mkdir(parents=True)
+            generated.write_text("Generated build metadata.\n")
+        for operation in ("validate_study", "recover_study"):
+            with self.subTest(operation=operation):
+                self.assertEqual(identity, verify_runtime_identity(
+                    plugin_root=root, release_manifest=self.valid_manifest, operation=operation,
+                ))
 
     def test_operation_is_closed_to_the_four_public_operations(self):
         with self.assertRaisesRegex(RuntimeGuardError, "operation"):
@@ -809,6 +818,8 @@ class RuntimeReleaseManifestTests(unittest.TestCase):
             self.root / "tests" / "output" / "result.json",
             self.root / "tests" / "runs" / "result.json",
             self.root / ".DS_Store",
+            self.root / "soundingroom.egg-info" / "PKG-INFO",
+            self.root / "build" / "lib" / "runtime.py",
         )
         for path in excluded_files:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -816,6 +827,9 @@ class RuntimeReleaseManifestTests(unittest.TestCase):
         included_cache_like = self.root / ".unknown-cache" / "must-be-hashed.txt"
         included_cache_like.parent.mkdir()
         included_cache_like.write_bytes(b"runtime byte\n")
+        nested_build = self.root / "skills" / "sample" / "build"
+        nested_build.mkdir()
+        (nested_build / "runtime.py").write_bytes(b"nested runtime byte\n")
         root_readme = self.root / "README.md"
         root_readme.write_bytes(b"public landing page\n")
         nested_readme = self.root / "skills" / "sample" / "README.md"
@@ -825,6 +839,7 @@ class RuntimeReleaseManifestTests(unittest.TestCase):
         manifest = self.build()
 
         expected = {
+            "skills/sample/build/runtime.py": hashlib.sha256(b"nested runtime byte\n").hexdigest(),
             ".unknown-cache/must-be-hashed.txt": hashlib.sha256(
                 included_cache_like.read_bytes()
             ).hexdigest(),

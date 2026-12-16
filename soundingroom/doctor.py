@@ -9,9 +9,9 @@ import shutil
 import subprocess
 import sys
 
-from soundingroom.registry import SKILLS, plugin_root
+from soundingroom.registry import SKILLS, plugin_root, registered_scripts
 
-API_KEYS = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "APIFY_TOKEN")
+API_KEYS = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "APIFY_TOKEN")
 MODULES = {
     "sum": ("torch",),
     "duckdb": ("duckdb",),
@@ -48,18 +48,27 @@ def venv_python(venv: Path) -> Path:
     return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def _probe_modules(python: Path) -> dict[str, bool]:
-    modules = tuple(module for group in MODULES.values() for module in group)
+def _probe_group(python: Path, modules: tuple[str, ...], *, timeout: int) -> dict[str, bool]:
     try:
         result = subprocess.run(
             [str(python), "-I", "-c", _PROBE, *modules],
             env={key: value for key, value in os.environ.items() if key not in API_KEYS},
-            capture_output=True, text=True, shell=False, check=True, timeout=30,
+            capture_output=True, text=True, shell=False, check=True, timeout=timeout,
         )
         available = json.loads(result.stdout.splitlines()[-1])
         return available if isinstance(available, dict) else {}
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         return {}
+
+
+def _probe_modules(python: Path) -> dict[str, bool]:
+    # sentence_transformers also imports torch, so isolate both from the lighter capabilities.
+    lightweight = tuple(module for group in ("duckdb", "concordia", "excel") for module in MODULES[group])
+    return (
+        _probe_group(python, lightweight, timeout=30)
+        | _probe_group(python, MODULES["ssr"], timeout=60)
+        | _probe_group(python, MODULES["sum"], timeout=60)
+    )
 
 
 def diagnose(*, venv: Path | None = None, sum_repo: Path | None = None) -> dict[str, object]:
@@ -73,9 +82,7 @@ def diagnose(*, venv: Path | None = None, sum_repo: Path | None = None) -> dict[
         filename = Path("skills", skill.slug, "SKILL.md")
         if root is None or not (root / filename).is_file():
             missing.append(filename.as_posix())
-        for script in dict.fromkeys(skill.script(action) for action in skill.commands):
-            if root is None or not (root / script).is_file():
-                missing.append(script.as_posix())
+    missing.extend(script.as_posix() for script in registered_scripts() if root is None or not (root / script).is_file())
     agent = "agents/soundingroom-agent.md"
     if root is None or not (root / agent).is_file():
         missing.append(agent)
@@ -85,7 +92,7 @@ def diagnose(*, venv: Path | None = None, sum_repo: Path | None = None) -> dict[
     python = venv_python(venv) if venv is not None else Path(sys.executable)
     available = _probe_modules(python) if venv is None or (venv / "pyvenv.cfg").is_file() else {}
     if sum_repo is None:
-        sum_repo = Path(os.environ.get("SOUNDINGROOM_SUM_REPO") or DEFAULT_SUM_DIR)
+        sum_repo = Path(os.environ.get("SOUNDINGROOM_SUM_REPO") or os.environ.get("SUM_REPO") or DEFAULT_SUM_DIR)
     sum_repo = sum_repo.expanduser().resolve()
     repo_present = sum_repo.is_dir()
     inference_present = (sum_repo / "inference.py").is_file()
