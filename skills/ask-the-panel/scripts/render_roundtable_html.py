@@ -92,6 +92,32 @@ def text(value):
     return escape(str(value), quote=True)
 
 
+_NUMERIC_KEYS = frozenset({
+    "n", "count", "mentions", "mean", "completed_calls", "planned_calls",
+})
+
+
+def number(value, label="value"):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a number")
+    return value
+
+
+def require_summary_numbers(value, label="summary"):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in _NUMERIC_KEYS and item is not None:
+                number(item, f"{label}.{key}")
+            if key in {"counts", "score_counts", "shares"} and isinstance(item, dict):
+                for nested_key, nested in item.items():
+                    if nested is not None:
+                        number(nested, f"{label}.{key}.{nested_key}")
+            require_summary_numbers(item, f"{label}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            require_summary_numbers(item, f"{label}[{index}]")
+
+
 def distribution_chart(distribution, summary=""):
     if not distribution["n"]:
         return '<p class="note">No responses in this view (n=0).</p>'
@@ -394,6 +420,7 @@ def render(summary):
     summary = mapping(summary, "summary")
     if summary.get("schema_version") != "ask-the-panel-summary-v1":
         raise ValueError("expected ask-the-panel-summary-v1")
+    require_summary_numbers(summary)
     label = "Audience defined for this test" if summary["panel_source"] == "provisional" else "Saved audience panel"
     if summary["panel_name"] == "Provisional audience":
         label = "Audience defined for this test"

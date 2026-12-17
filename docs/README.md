@@ -64,6 +64,7 @@ For local Crisis Simulator runs, [Concordia setup](../skills/crisis-simulator/re
 - [Ask the Panel](../skills/ask-the-panel/README.md)
 - [Content Simulator](../skills/content-simulator/README.md)
 - [Crisis Simulator](../skills/crisis-simulator/README.md)
+- [Focus Group Moderator](../skills/focus-group-moderator/README.md)
 - [Ad Testing Lab](../skills/audience-ad-testing-lab/README.md)
 - [Real-World Outcome Data Prep](../skills/real-world-outcome-data-prep/README.md)
 - [SoundingRoom Help](../skills/soundingroom-help/README.md)

@@ -16,8 +16,8 @@ SoundingRoom skills have separate data permissions. Keeping those boundaries int
 
 - Confirm the data owner, purpose, population, unit, time window, allowed fields, prohibited uses, retention, and release mode before processing.
 - Classify every column exactly once.
-- Direct identifiers, sensitive fields, ignored fields, and raw free text never become released features.
-- Small cells are suppressed and omitted, not merely relabeled.
+- Direct identifiers, sensitive fields, ignored fields, and raw free text never become released features when they are classified that way.
+- The audit records small-cell observations for review. Review the handoff before approval; do not assume every rare category is omitted.
 - Raw rows never enter prompts, repositories, reusable panels, dashboards, examples, or shared packages.
 - Synthetic tabular rows, clusters, and propensity scores never become synthetic panelists.
 - The same records cannot both fit and validate a performance model.
@@ -26,7 +26,7 @@ SoundingRoom skills have separate data permissions. Keeping those boundaries int
 
 Structural profiling may record file fingerprints, shapes, field names, null rates, value classes, candidate relationships, and privacy risks without copying rows or values. It does not authorize transformation or downstream use.
 
-A source containing person-level identifiers or event patterns routes to private aggregation. Removing identifiers in place is not a safe substitute.
+A source containing person-level identifiers, contact IDs, free-text comments, or event patterns routes to private aggregation. Removing identifiers in place is not a safe substitute.
 
 ## Aggregate handoffs
 

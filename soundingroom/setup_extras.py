@@ -14,6 +14,7 @@ from soundingroom.registry import plugin_root
 
 DEFAULT_VENV = Path("~/.soundingroom/venv")
 SUM_REPOSITORY = "https://github.com/Arhosseini77/SUM"
+SUM_COMMIT = "03b6eb88f35a71e9106e895014bdd8ff526d947e"
 REQUIREMENTS = {
     "sum": ("torch", "torchvision", "Pillow"),
     "ssr": ("numpy>=1.26", "sentence-transformers>=3.0"),
@@ -92,6 +93,7 @@ def plan_setup(values: list[str], *, venv: Path, sum_dir: Path) -> dict[str, obj
                 raise ValueError("The selected --sum-dir exists but has no SUM inference.py.")
         else:
             commands.append(["git", "clone", "--", SUM_REPOSITORY, str(sum_dir)])
+            commands.append(["git", "-C", str(sum_dir), "checkout", "--detach", SUM_COMMIT])
     packages = [requirement for name in modules for requirement in REQUIREMENTS[name]]
     python = str(venv_python(venv))
     commands.append([python, "-I", "-m", "pip", "--isolated", "install", *packages])
@@ -134,7 +136,7 @@ def setup(
         if command == venv_check:
             _verify_venv(target, command, env)
             continue
-        if command[0] == "git":
+        if command[:3] == ["git", "clone", "--"]:
             checkout.parent.mkdir(parents=True, exist_ok=True)
             with TemporaryDirectory(dir=checkout.parent, prefix=f".{checkout.name}-") as staging:
                 staged = Path(staging) / "checkout"
@@ -142,11 +144,19 @@ def setup(
                                         capture_output=True, check=False)
                 if result.returncode:
                     raise ValueError(f"Git clone failed with exit code {result.returncode}.")
+                pin = subprocess.run(
+                    ["git", "-C", str(staged), "checkout", "--detach", SUM_COMMIT],
+                    shell=False, env=env, capture_output=True, check=False,
+                )
+                if pin.returncode:
+                    raise ValueError(f"Git checkout failed with exit code {pin.returncode}.")
                 if not (staged / "inference.py").is_file():
                     raise ValueError("The cloned SUM checkout has no inference.py.")
                 if checkout.exists() or checkout.is_symlink():
                     raise ValueError("The SUM checkout destination appeared during setup. Retry with an existing checkout.")
                 staged.rename(checkout)
+            continue
+        if command[:2] == ["git", "-C"]:
             continue
         result = subprocess.run(command, shell=False, env=env, capture_output=True, check=False)
         if result.returncode:

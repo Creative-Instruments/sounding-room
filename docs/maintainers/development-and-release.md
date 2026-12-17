@@ -75,7 +75,7 @@ The builder writes `dist/sounding-room-plugin.zip`. Use `--output-dir` to build 
 
 ## CI
 
-Fast validation on pull requests and `main` runs `workflow-contracts`, `smoke`, and `sounding-room-skills`, plus the release package and CLI install checks. The version-tag workflow regenerates manifests and runs `outcome-release`, `calibration-contracts-and-lifecycle`, `calibration-engine-and-evaluation`, and `sounding-room-skills` before building the release. The full-conformance workflow discovers all test modules.
+Fast validation on pull requests and `main` runs `workflow-contracts`, `smoke`, `sounding-room-skills`, `documentation-and-methods`, `task9-runtime`, `tier4-review`, `tier4-library`, and `outcome-release`, plus the release package and CLI install checks. The version-tag workflow checks that manifests already match the tagged commit, then runs `outcome-release`, `calibration-contracts-and-lifecycle`, `calibration-engine-and-evaluation`, and `sounding-room-skills` before building the release. Calibration modules need the sealed Linux sandbox from the private-stage setup action. The full-conformance workflow discovers all test modules, including the modules listed as full-conformance-only in `conformance/ci_fast_validation.py`.
 
 List the closed partitions and run any one locally:
 
@@ -84,6 +84,7 @@ python3 conformance/ci_fast_validation.py --list-partitions
 python3 conformance/ci_fast_validation.py verify-inventory
 python3 conformance/ci_fast_validation.py verify-release-identity
 python3 conformance/ci_fast_validation.py run sounding-room-skills
+python3 conformance/ci_fast_validation.py run documentation-and-methods
 python3 conformance/run_plugin_install_smoke.py --clients claude codex gemini
 ```
 

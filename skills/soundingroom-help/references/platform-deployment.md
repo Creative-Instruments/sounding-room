@@ -12,13 +12,13 @@
 The wheel includes the skills and runtime resources. Run the CLI on demand without a local checkout.
 
 ```bash
-uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0 soundingroom doctor
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@main soundingroom doctor
 ```
 
 For regular use, install into your active Python environment. Preview the host install from the project directory and drop `--dry-run` when you’re ready to apply it.
 
 ```bash
-pip install git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0
+pip install git+https://github.com/Creative-Instruments/sounding-room.git@main
 soundingroom install --target codex --scope project --dry-run
 ```
 
@@ -29,7 +29,7 @@ Run the installer from a persistent Python environment and keep generated MCP en
 The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Install the wheel with the `outcomes` extra to include NumPy and openpyxl.
 
 ```bash
-pip install "soundingroom[outcomes] @ git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0"
+pip install "soundingroom[outcomes] @ git+https://github.com/Creative-Instruments/sounding-room.git@main"
 soundingroom outcomes --list
 ```
 

@@ -7,51 +7,67 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .common import ContractError
+import io
+
+from .common import ContractError, sha256_bytes
 
 
 def load_rows(path_value: str | Path) -> tuple[list[str], list[dict[str, Any]]]:
+    columns, rows, _digest = load_rows_and_digest(path_value)
+    return columns, rows
+
+
+def load_rows_and_digest(path_value: str | Path) -> tuple[list[str], list[dict[str, Any]], str]:
     path = Path(path_value)
     suffix = path.suffix.casefold()
     try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise ContractError(
+            f"could not read private tabular input '{path}' as {suffix or 'an unknown format'}: {exc}"
+        ) from exc
+    return (*_parse_rows(data, suffix, path), sha256_bytes(data))
+
+
+def _parse_rows(data: bytes, suffix: str, path: Path) -> tuple[list[str], list[dict[str, Any]]]:
+    try:
         if suffix == ".csv":
-            with path.open("r", encoding="utf-8-sig", newline="") as handle:
-                reader = csv.DictReader(handle)
-                if reader.fieldnames is None:
-                    raise ContractError("input CSV must contain a header row")
-                columns = [str(item) for item in reader.fieldnames]
-                if len(columns) != len(set(columns)):
-                    raise ContractError("input CSV contains duplicate column names")
-                rows = [dict(row) for row in reader]
+            reader = csv.DictReader(io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline=""))
+            if reader.fieldnames is None:
+                raise ContractError("input CSV must contain a header row")
+            columns = [str(item) for item in reader.fieldnames]
+            if len(columns) != len(set(columns)):
+                raise ContractError("input CSV contains duplicate column names")
+            rows = [dict(row) for row in reader]
         elif suffix in {".jsonl", ".ndjson"}:
+            text = data.decode("utf-8")
             rows = []
             columns = []
-            with path.open("r", encoding="utf-8") as handle:
-                for line_number, line in enumerate(handle, start=1):
-                    if not line.strip():
-                        continue
-                    try:
-                        item = json.loads(line)
-                    except json.JSONDecodeError as exc:
-                        raise ContractError(
-                            f"input JSONL line {line_number} is invalid JSON"
-                        ) from exc
-                    if not isinstance(item, dict):
-                        raise ContractError(
-                            f"input JSONL line {line_number} must be an object"
-                        )
-                    if not columns:
-                        columns = [str(key) for key in item]
-                    elif set(item) != set(columns):
-                        raise ContractError(
-                            f"input JSONL line {line_number} has a different schema"
-                        )
-                    rows.append(dict(item))
+            for line_number, line in enumerate(text.splitlines(), start=1):
+                if not line.strip():
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ContractError(
+                        f"input JSONL line {line_number} is invalid JSON"
+                    ) from exc
+                if not isinstance(item, dict):
+                    raise ContractError(
+                        f"input JSONL line {line_number} must be an object"
+                    )
+                if not columns:
+                    columns = [str(key) for key in item]
+                elif set(item) != set(columns):
+                    raise ContractError(
+                        f"input JSONL line {line_number} has a different schema"
+                    )
+                rows.append(dict(item))
         else:
             raise ContractError("input must be .csv, .jsonl, or .ndjson")
     except ContractError:
         raise
-    except (OSError, UnicodeError) as exc:
+    except UnicodeError as exc:
         raise ContractError(
             f"could not read private tabular input '{path}' as {suffix or 'an unknown format'}: {exc}"
         ) from exc

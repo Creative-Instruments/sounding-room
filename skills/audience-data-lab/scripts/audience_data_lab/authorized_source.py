@@ -74,6 +74,7 @@ _PERSON_FIELD_RISKS = (
     (re.compile(r"(^|_)(ad_id|advertising_id|advertisingid|idfa|aaid)($|_)"), "advertising_id"),
     (re.compile(r"(^|_)(ip|ip_address|ipaddress)($|_)"), "ip_address"),
     (re.compile(r"(^|_)(account_id|accountid)($|_)"), "account_id"),
+    (re.compile(r"(^|_)(contact_id|contactid)($|_)"), "contact_id"),
 )
 _EVENT_FIELD = re.compile(r"(^|_)(event|transaction|purchase|order)_?(id|identifier)($|_)")
 _EMAIL_VALUE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -85,6 +86,9 @@ _ISO_DATETIME = re.compile(
     r"(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?$"
 )
 _IDENTIFIER_VALUE = re.compile(r"^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)+$", re.I)
+_FREE_TEXT_FIELD = re.compile(
+    r"(^|_)(comment|comments|note|notes|message|messages|feedback|verbatim|remarks|free_text)($|_)"
+)
 
 
 def validate_source_profile(payload: object) -> dict[str, object]:
@@ -280,7 +284,8 @@ def _normalize_sources(input_paths: Sequence[Path]) -> list[dict[str, object]]:
         if display_name in display_names:
             raise ContractError(f"normalized display-name collision: {display_name}")
         display_names.add(display_name)
-        sources.append({"path": path, "display_name": display_name, "bytes": stat.st_size, "sha256": sha256_file(path)})
+        digest = sha256_file(path)
+        sources.append({"path": path, "display_name": display_name, "bytes": stat.st_size, "sha256": digest})
     return sorted(sources, key=lambda item: (str(item["display_name"]).casefold(), str(item["display_name"])))
 
 
@@ -307,6 +312,8 @@ def _inspect_source(source: dict[str, object]) -> tuple[dict[str, object], list[
             starts_zip = handle.read(4).startswith(b"PK")
         detail = "ZIP signatures require a validated .xlsx input" if starts_zip else "only .csv, .json, and .xlsx are accepted"
         tables, risks, issues = [], [], [{"code": "unsupported_format", "detail": detail}]
+    if sha256_file(path) != source["sha256"]:
+        raise ContractError(f"authorized input changed while being inspected: {path.name}")
     return input_item, tables, risks, issues
 
 
@@ -621,6 +628,15 @@ def _xlsx_container_issues(path: Path) -> list[dict[str, str]]:
             if any(info.flag_bits & 0x1 for info in archive.infolist()):
                 return [{"code": "encrypted_workbook", "detail": "encrypted workbooks are not accepted"}]
             names = archive.namelist()
+            members = archive.infolist()
+            if len(members) > 128:
+                return [{"code": "workbook_member_limit", "detail": "workbook contains too many members"}]
+            compressed = sum(info.compress_size for info in members)
+            uncompressed = sum(info.file_size for info in members)
+            if uncompressed > 250 * 1024 * 1024:
+                return [{"code": "workbook_expansion_limit", "detail": "workbook expands beyond the inspection limit"}]
+            if compressed and uncompressed / compressed > 20:
+                return [{"code": "workbook_expansion_limit", "detail": "workbook expands beyond the inspection limit"}]
             if any(name.casefold().endswith("vbaproject.bin") for name in names):
                 return [{"code": "macro_enabled_workbook", "detail": "VBA-bearing workbooks are not accepted"}]
             unsafe_suffixes = (".exe", ".dll", ".com", ".bat", ".cmd", ".ps1", ".js", ".vbs")
@@ -672,6 +688,8 @@ class _TableAccumulator:
             scalar_type, value_class, risk = _classify_value(value)
             self.types[field].add(scalar_type)
             self.classes[field].add(value_class)
+            if risk == "free_text" and not _FREE_TEXT_FIELD.search(_normalize_field(field)):
+                risk = None
             if risk:
                 self._record_risk(risk, field, "value_class")
 
@@ -771,6 +789,8 @@ def _classify_value(value: object) -> tuple[str, str, str | None]:
         return "string", "ip_address_like", "ip_address"
     if _IDENTIFIER_VALUE.fullmatch(text):
         return "string", "identifier_like", None
+    if any(character.isspace() for character in text):
+        return "string", "free_text_like", "free_text"
     return "string", "free_text_like", None
 
 

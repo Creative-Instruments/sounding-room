@@ -27,7 +27,7 @@ The installer uses absolute paths to the current Python environment and workspac
 The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Install the wheel with the `outcomes` extra to include NumPy and openpyxl.
 
 ```bash
-pip install "soundingroom[outcomes] @ git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0"
+pip install "soundingroom[outcomes] @ git+https://github.com/Creative-Instruments/sounding-room.git@main"
 soundingroom outcomes --list
 ```
 
@@ -71,13 +71,13 @@ Check package and run permissions before sharing. Keep raw CRM exports in a rest
 Use Python 3.11 or newer. Choose Python 3.12 or newer when using Concordia. The standalone wheel includes the skills and runtime resources. Try the CLI on demand with `uvx` without cloning the project.
 
 ```bash
-uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0 soundingroom doctor
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@main soundingroom doctor
 ```
 
 For a persistent install, run the following in your active virtual environment.
 
 ```bash
-pip install git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0
+pip install git+https://github.com/Creative-Instruments/sounding-room.git@main
 soundingroom doctor
 ```
 

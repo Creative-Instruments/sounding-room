@@ -32,11 +32,10 @@ from .common import (
     require_string,
     require_string_list,
     require_timestamp,
-    sha256_file,
     sha256_json,
 )
 from .modeling import build_feature_matrix, performance_model, segment_candidates
-from .tabular import as_float, as_text, is_missing, load_rows
+from .tabular import as_float, as_text, is_missing, load_rows_and_digest
 
 
 INTAKE_VERSION = "audience-private-data-intake-v1"
@@ -867,14 +866,14 @@ def prepare_private_evidence(
     intake_payload: Any,
 ) -> tuple[dict[str, Any], dict[str, Any], str]:
     intake = validate_intake(intake_payload)
-    input_columns, rows = load_rows(input_path)
+    input_columns, rows, source_sha256 = load_rows_and_digest(input_path)
     _reconcile_columns(input_columns, intake)
     created_at = _utc_now()
     audit = _build_audit(
         rows,
         input_columns,
         intake,
-        sha256_file(str(input_path)),
+        source_sha256,
         created_at,
     )
     if not audit["release_readiness"]["aggregate_handoff_allowed"]:
