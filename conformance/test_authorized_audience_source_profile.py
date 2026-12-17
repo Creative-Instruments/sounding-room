@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -150,6 +151,20 @@ class AuthorizedAudienceSourceProfileTests(unittest.TestCase):
             ["linked-cohorts.csv", "linked-distributions.csv"],
             [item["display_name"] for item in first["inputs"]],
         )
+        for item in first["inputs"]:
+            source = FIXTURES / str(item["display_name"])
+            digest = "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest()
+            self.assertEqual(digest, item["sha256"])
+            self.assertEqual(source.stat().st_size, item["bytes"])
+
+    def test_missing_input_error_omits_the_private_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "private-source.csv"
+            with self.assertRaises(ContractError) as raised:
+                self.profile(missing)
+            self.assertIn("could not inspect authorized input", str(raised.exception))
+            self.assertNotIn(str(missing), str(raised.exception))
+            self.assertIn(missing.name, str(raised.exception))
 
     def test_rejects_malformed_encodings_and_unsupported_or_fake_zip_inputs(self):
         with tempfile.TemporaryDirectory() as directory:

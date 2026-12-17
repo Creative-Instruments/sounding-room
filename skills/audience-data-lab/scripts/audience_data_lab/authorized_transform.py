@@ -337,15 +337,17 @@ def _pivot(tables: dict[str, Rows], operation: Mapping[str, object]) -> tuple[Ro
         key = tuple(row[field] for field in indexes)
         column = str(row[column_field])
         if column not in allowed:
-            raise ContractError(f"pivot encountered undeclared category: {column}")
+            raise ContractError("pivot encountered an undeclared category")
         item = grouped.setdefault(key, {field: row[field] for field in indexes})
         if column in item:
-            raise ContractError(f"pivot encountered duplicate key/category: {key!r}/{column}")
+            raise ContractError("pivot encountered a duplicate key/category")
         item[column] = row[value_field]
     for key, row in grouped.items():
         missing = [column for column in columns if column not in row]
         if missing:
-            raise ContractError(f"pivot key {key!r} is missing declared categories: {', '.join(missing)}")
+            raise ContractError(
+                "pivot key is missing declared categories: " + ", ".join(missing)
+            )
     result = sorted(grouped.values(), key=_stable_key)
     audit = _operation_audit(operation, len(rows), len(result))
     audit["details"] = {
@@ -370,21 +372,21 @@ def _join(tables: dict[str, Rows], operation: Mapping[str, object]) -> tuple[Row
     for row in right:
         key = _join_key(row, on)
         if key in right_index:
-            raise ContractError(f"duplicate join key in right dataset: {key!r}")
+            raise ContractError("duplicate join key in right dataset")
         right_index[key] = row
     if operation["cardinality"] == "one_to_one":
         seen: set[tuple[object, ...]] = set()
         for row in left:
             key = _join_key(row, on)
             if key in seen:
-                raise ContractError(f"duplicate join key in left dataset: {key!r}")
+                raise ContractError("duplicate join key in left dataset")
             seen.add(key)
     result: Rows = []
     matched_right_keys: set[tuple[object, ...]] = set()
     for row in left:
         key = _join_key(row, on)
         if key not in right_index:
-            raise ContractError(f"join key has no exact match: {key!r}")
+            raise ContractError("join key has no exact match")
         matched = right_index[key]
         matched_right_keys.add(key)
         result.append({**row, **{field: value for field, value in matched.items() if field not in on}})
@@ -424,7 +426,7 @@ def _category_map(tables: dict[str, Rows], operation: Mapping[str, object]) -> t
         else:
             unmapped += 1
             if policy == "error":
-                raise ContractError(f"category_map encountered undeclared category: {source!r}")
+                raise ContractError("category_map encountered an undeclared category")
             if policy == "null":
                 item[field] = None
         result.append(item)

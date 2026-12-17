@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import csv
 from datetime import date, datetime
+import io
 import json
 from pathlib import Path
 import re
+import stat as stat_module
 import unicodedata
 from typing import Any, Iterable, Mapping, Sequence
 import zipfile
@@ -20,6 +22,7 @@ from openpyxl import load_workbook
 from .common import (
     ContractError,
     exact_object,
+    io_error_reason,
     require_enum,
     require_boolean,
     require_identifier,
@@ -28,7 +31,7 @@ from .common import (
     require_string,
     require_string_list,
     require_timestamp,
-    sha256_file,
+    sha256_bytes,
     sha256_json,
 )
 
@@ -272,26 +275,47 @@ def profile_authorized_bundle(
 def _normalize_sources(input_paths: Sequence[Path]) -> list[dict[str, object]]:
     sources: list[dict[str, object]] = []
     display_names: set[str] = set()
+    total_bytes = 0
     for original in input_paths:
         path = Path(original)
-        try:
-            stat = path.stat()
-        except OSError as exc:
-            raise ContractError(f"could not inspect authorized input '{path}': {exc}") from exc
-        if not path.is_file():
-            raise ContractError(f"authorized input must be a regular file: {path}")
         display_name = unicodedata.normalize("NFC", path.name).replace("\\", "/")
+        try:
+            info = path.stat()
+        except OSError as exc:
+            raise ContractError(
+                f"could not inspect authorized input '{display_name}': {io_error_reason(exc)}"
+            ) from None
+        if not stat_module.S_ISREG(info.st_mode):
+            raise ContractError(f"authorized input must be a regular file: {display_name}")
         if display_name in display_names:
             raise ContractError(f"normalized display-name collision: {display_name}")
         display_names.add(display_name)
-        digest = sha256_file(path)
-        sources.append({"path": path, "display_name": display_name, "bytes": stat.st_size, "sha256": digest})
+        if total_bytes + info.st_size > MAX_BUNDLE_BYTES:
+            raise ContractError("authorized source bundle must not exceed 250 MiB")
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise ContractError(
+                f"could not inspect authorized input '{display_name}': {io_error_reason(exc)}"
+            ) from None
+        if total_bytes + len(data) > MAX_BUNDLE_BYTES:
+            raise ContractError("authorized source bundle must not exceed 250 MiB")
+        total_bytes += len(data)
+        sources.append({
+            "path": path,
+            "display_name": display_name,
+            "bytes": len(data),
+            "sha256": sha256_bytes(data),
+            "data": data,
+        })
     return sorted(sources, key=lambda item: (str(item["display_name"]).casefold(), str(item["display_name"])))
 
 
 def _inspect_source(source: dict[str, object]) -> tuple[dict[str, object], list[dict[str, object]], list[dict[str, object]], list[dict[str, str]]]:
     path = source["path"]
     assert isinstance(path, Path)
+    data = source["data"]
+    assert isinstance(data, (bytes, bytearray))
     suffix = path.suffix.casefold()
     profile_format = suffix.removeprefix(".") if suffix in {".csv", ".json", ".xlsx", ".xls", ".xlsm"} else "unknown"
     input_item: dict[str, object] = {
@@ -299,52 +323,49 @@ def _inspect_source(source: dict[str, object]) -> tuple[dict[str, object], list[
         "bytes": source["bytes"], "sha256": source["sha256"], "workbook_metadata": None,
     }
     if suffix == ".csv":
-        tables, risks, issues = _inspect_csv(path, str(source["display_name"]))
+        tables, risks, issues = _inspect_csv(bytes(data), str(source["display_name"]))
     elif suffix == ".json":
-        tables, risks, issues = _inspect_json(path, str(source["display_name"]))
+        tables, risks, issues = _inspect_json(bytes(data), str(source["display_name"]))
     elif suffix == ".xlsx":
-        tables, risks, issues, metadata = _inspect_xlsx(path, str(source["display_name"]))
+        tables, risks, issues, metadata = _inspect_xlsx(bytes(data), str(source["display_name"]))
         input_item["workbook_metadata"] = metadata
     elif suffix in {".xls", ".xlsm"}:
         tables, risks, issues = [], [], [{"code": "unsupported_format", "detail": "legacy or macro-enabled workbooks are not accepted"}]
     else:
-        with path.open("rb") as handle:
-            starts_zip = handle.read(4).startswith(b"PK")
+        starts_zip = bytes(data).startswith(b"PK")
         detail = "ZIP signatures require a validated .xlsx input" if starts_zip else "only .csv, .json, and .xlsx are accepted"
         tables, risks, issues = [], [], [{"code": "unsupported_format", "detail": detail}]
-    if sha256_file(path) != source["sha256"]:
-        raise ContractError(f"authorized input changed while being inspected: {path.name}")
     return input_item, tables, risks, issues
 
 
-def _inspect_csv(path: Path, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]]]:
+def _inspect_csv(data: bytes, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]]]:
     try:
-        with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            sample = handle.read(8192)
-            handle.seek(0)
-            try:
-                dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-            except csv.Error:
-                dialect = csv.excel
-            reader = csv.reader(handle, dialect)
-            header = next(reader, None)
-            if not header:
-                return [], [], [{"code": "missing_header", "detail": "CSV requires a header row"}]
-            fields = [_field_name(value, "CSV header") for value in header]
-            if len(fields) != len(set(fields)):
-                return [], [], [{"code": "duplicate_field", "detail": "CSV header fields must be unique"}]
-            if len(fields) > MAX_TABLE_COLUMNS:
-                return [], [], [{"code": "table_column_limit", "detail": "table exceeds 10,000 columns"}]
-            shape = "long" if {"metric", "value"}.issubset(set(fields)) else "wide"
-            accumulator = _TableAccumulator(display_name, None, "$", shape, fields)
-            for row in reader:
-                if len(row) != len(fields):
-                    accumulator._record_issue("row_width_mismatch", "CSV rows must match header width")
-                    break
-                accumulator.add_row(row)
-                if accumulator.issues():
-                    break
-            return [accumulator.table()], accumulator.risks(), accumulator.issues()
+        handle = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="")
+        sample = handle.read(8192)
+        handle.seek(0)
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+        except csv.Error:
+            dialect = csv.excel
+        reader = csv.reader(handle, dialect)
+        header = next(reader, None)
+        if not header:
+            return [], [], [{"code": "missing_header", "detail": "CSV requires a header row"}]
+        fields = [_field_name(value, "CSV header") for value in header]
+        if len(fields) != len(set(fields)):
+            return [], [], [{"code": "duplicate_field", "detail": "CSV header fields must be unique"}]
+        if len(fields) > MAX_TABLE_COLUMNS:
+            return [], [], [{"code": "table_column_limit", "detail": "table exceeds 10,000 columns"}]
+        shape = "long" if {"metric", "value"}.issubset(set(fields)) else "wide"
+        accumulator = _TableAccumulator(display_name, None, "$", shape, fields)
+        for row in reader:
+            if len(row) != len(fields):
+                accumulator._record_issue("row_width_mismatch", "CSV rows must match header width")
+                break
+            accumulator.add_row(row)
+            if accumulator.issues():
+                break
+        return [accumulator.table()], accumulator.risks(), accumulator.issues()
     except UnicodeDecodeError:
         return [], [], [{"code": "invalid_utf8", "detail": "CSV must use UTF-8 or UTF-8-SIG"}]
     except (csv.Error, OSError):
@@ -353,10 +374,10 @@ def _inspect_csv(path: Path, display_name: str) -> tuple[list[dict[str, object]]
         return [], [], [{"code": "invalid_header", "detail": "CSV headers must be nonempty strings"}]
 
 
-def _inspect_json(path: Path, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]]]:
+def _inspect_json(data: bytes, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]]]:
     try:
-        with path.open("r", encoding="utf-8") as handle:
-            return _JsonStructuralParser(handle, display_name).parse()
+        handle = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")
+        return _JsonStructuralParser(handle, display_name).parse()
     except UnicodeDecodeError:
         return [], [], [{"code": "invalid_utf8", "detail": "JSON must use UTF-8"}]
     except (_JsonParseError, OSError):
@@ -563,13 +584,13 @@ class _JsonStructuralParser:
         return self.buffer[self.index]
 
 
-def _inspect_xlsx(path: Path, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]], dict[str, object]]:
+def _inspect_xlsx(data: bytes, display_name: str) -> tuple[list[dict[str, object]], list[dict[str, object]], list[dict[str, str]], dict[str, object]]:
     metadata: dict[str, object] = {"sheet_count": 0, "has_external_links": False, "has_vba": False}
-    issues = _xlsx_container_issues(path)
+    issues = _xlsx_container_issues(data)
     if issues:
         return [], [], issues, metadata
     try:
-        workbook = load_workbook(path, read_only=True, data_only=False, keep_links=False)
+        workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
     except Exception:
         return [], [], [{"code": "invalid_xlsx", "detail": "input is not a validated .xlsx workbook"}], metadata
     try:
@@ -620,11 +641,13 @@ def _inspect_xlsx(path: Path, display_name: str) -> tuple[list[dict[str, object]
         workbook.close()
 
 
-def _xlsx_container_issues(path: Path) -> list[dict[str, str]]:
-    if not zipfile.is_zipfile(path):
+def _xlsx_container_issues(data: bytes) -> list[dict[str, str]]:
+    buffer = io.BytesIO(data)
+    if not zipfile.is_zipfile(buffer):
         return [{"code": "invalid_xlsx", "detail": "input is not a validated .xlsx workbook"}]
+    buffer.seek(0)
     try:
-        with zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(buffer) as archive:
             if any(info.flag_bits & 0x1 for info in archive.infolist()):
                 return [{"code": "encrypted_workbook", "detail": "encrypted workbooks are not accepted"}]
             names = archive.namelist()

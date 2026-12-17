@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
+import errno
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping
@@ -139,6 +141,12 @@ def sha256_json(value: Any) -> str:
     return sha256_bytes(canonical_json_bytes(value))
 
 
+def io_error_reason(exc: OSError) -> str:
+    """Return an OS error reason that does not repeat a filesystem path."""
+
+    return exc.strerror or "I/O error"
+
+
 def sha256_file(path: str) -> str:
     digest = hashlib.sha256()
     try:
@@ -147,8 +155,8 @@ def sha256_file(path: str) -> str:
                 digest.update(chunk)
     except OSError as exc:
         raise ContractError(
-            f"could not hash private input file '{path}': {exc}"
-        ) from exc
+            f"could not hash private input file: {io_error_reason(exc)}"
+        ) from None
     return f"sha256:{digest.hexdigest()}"
 
 
@@ -157,13 +165,14 @@ def create_new_directory(path_value: str | Path, label: str) -> Path:
 
     path = Path(path_value)
     try:
-        path.mkdir(parents=True, exist_ok=False)
-    except FileExistsError as exc:
+        path.mkdir(mode=0o700, parents=True, exist_ok=False)
+        os.chmod(path, 0o700)
+    except FileExistsError:
         raise ContractError(
             f"{label} already exists: {path}. Choose a new path; existing outputs are never overwritten."
-        ) from exc
+        ) from None
     except OSError as exc:
-        raise ContractError(f"could not create {label} '{path}': {exc}") from exc
+        raise ContractError(f"could not create {label} '{path}': {exc}") from None
     return path
 
 
@@ -171,16 +180,38 @@ def write_new_bytes(path_value: str | Path, value: bytes, label: str) -> Path:
     """Write one new file atomically with respect to path creation."""
 
     path = Path(path_value)
+    flags = (
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_EXCL
+        | getattr(os, "O_CLOEXEC", 0)
+    )
+    descriptor = -1
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as handle:
-            handle.write(value)
-    except FileExistsError as exc:
+        descriptor = os.open(path, flags, 0o600)
+    except FileExistsError:
         raise ContractError(
             f"{label} already exists: {path}. Choose a new path; existing outputs are never overwritten."
-        ) from exc
+        ) from None
     except OSError as exc:
-        raise ContractError(f"could not write {label} '{path}': {exc}") from exc
+        if getattr(exc, "errno", None) == errno.EEXIST:
+            raise ContractError(
+                f"{label} already exists: {path}. Choose a new path; existing outputs are never overwritten."
+            ) from None
+        raise ContractError(f"could not write {label} '{path}': {exc}") from None
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            descriptor = -1
+            handle.write(value)
+    except OSError as exc:
+        if descriptor >= 0:
+            os.close(descriptor)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise ContractError(f"could not write {label} '{path}': {exc}") from None
     return path
 
 

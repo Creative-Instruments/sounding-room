@@ -9,7 +9,7 @@ from typing import Any
 
 import io
 
-from .common import ContractError, sha256_bytes
+from .common import ContractError, io_error_reason, sha256_bytes
 
 
 def load_rows(path_value: str | Path) -> tuple[list[str], list[dict[str, Any]]]:
@@ -24,12 +24,13 @@ def load_rows_and_digest(path_value: str | Path) -> tuple[list[str], list[dict[s
         data = path.read_bytes()
     except OSError as exc:
         raise ContractError(
-            f"could not read private tabular input '{path}' as {suffix or 'an unknown format'}: {exc}"
-        ) from exc
-    return (*_parse_rows(data, suffix, path), sha256_bytes(data))
+            "could not read private tabular input as "
+            f"{suffix or 'an unknown format'}: {io_error_reason(exc)}"
+        ) from None
+    return (*_parse_rows(data, suffix), sha256_bytes(data))
 
 
-def _parse_rows(data: bytes, suffix: str, path: Path) -> tuple[list[str], list[dict[str, Any]]]:
+def _parse_rows(data: bytes, suffix: str) -> tuple[list[str], list[dict[str, Any]]]:
     try:
         if suffix == ".csv":
             reader = csv.DictReader(io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline=""))
@@ -69,7 +70,8 @@ def _parse_rows(data: bytes, suffix: str, path: Path) -> tuple[list[str], list[d
         raise
     except UnicodeError as exc:
         raise ContractError(
-            f"could not read private tabular input '{path}' as {suffix or 'an unknown format'}: {exc}"
+            "could not read private tabular input as "
+            f"{suffix or 'an unknown format'}: invalid UTF-8"
         ) from exc
     if not columns:
         raise ContractError("input must contain at least one column")

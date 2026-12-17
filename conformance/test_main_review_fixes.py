@@ -274,7 +274,7 @@ class MainReviewFixTests(unittest.TestCase):
                 archive.writestr("[Content_Types].xml", "<Types></Types>")
                 archive.writestr("xl/workbook.xml", "<workbook/>")
                 archive.writestr("xl/sharedStrings.xml", "A" * 2_000_000)
-            issues = _xlsx_container_issues(path)
+            issues = _xlsx_container_issues(path.read_bytes())
             self.assertTrue(issues)
 
     def test_release_workflow_publishes_the_tagged_commit(self) -> None:

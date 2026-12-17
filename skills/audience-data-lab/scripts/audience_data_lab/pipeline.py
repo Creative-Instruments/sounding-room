@@ -23,6 +23,7 @@ from .common import (
     canonical_json_bytes,
     create_new_directory,
     exact_object,
+    write_new_bytes,
     require_boolean,
     require_enum,
     require_identifier,
@@ -971,9 +972,9 @@ def write_outputs(
     )
     handoff_path = directory / handoff_name
     report_path = directory / "data-methodology-report.html"
-    audit_path.write_bytes(canonical_json_bytes(audit))
-    handoff_path.write_bytes(canonical_json_bytes(handoff))
-    report_path.write_text(report, encoding="utf-8")
+    write_new_bytes(audit_path, canonical_json_bytes(audit), "private-data audit")
+    write_new_bytes(handoff_path, canonical_json_bytes(handoff), "private evidence handoff")
+    write_new_bytes(report_path, report.encode("utf-8"), "data methodology report")
     return {
         "audit": str(audit_path),
         "handoff": str(handoff_path),
