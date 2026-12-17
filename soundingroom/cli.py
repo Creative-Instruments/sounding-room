@@ -127,8 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     install_parser.add_argument("--scope", choices=("project", "user"), default="project",
                                 help="Install into the project or your home directory (default: project).")
     install_parser.add_argument("--project-dir", type=Path, help="Project directory (default: current directory).")
-    install_parser.add_argument("--workspace-root", type=Path, help="Confine MCP to this existing workspace.")
-    install_parser.add_argument("--force", action="store_true", help="Overwrite conflicting skill and agent files.")
+    install_parser.add_argument("--workspace-root", type=Path,
+                                help="Confine MCP to this existing workspace. Required for Claude Desktop and user-scope Cursor.")
+    install_parser.add_argument("--force", action="store_true", help="Replace conflicting SoundingRoom files and MCP entries.")
     install_parser.add_argument("--dry-run", action="store_true", help="Preview every destination without writing.")
     install_parser.add_argument("--json", action="store_true")
     commands.add_parser("skills", help="List SoundingRoom skills.").add_argument("--json", action="store_true")

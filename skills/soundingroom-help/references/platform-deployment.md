@@ -22,7 +22,9 @@ pip install git+https://github.com/Creative-Instruments/sounding-room.git
 soundingroom install --target codex --scope project --dry-run
 ```
 
-Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope project` or `--scope user` to choose where the skills are installed. The Claude Code target also installs the SoundingRoom agent, and Cursor also gets MCP configuration. Choose `claude-desktop` explicitly for Desktop MCP configuration, use `--workspace-root /path/to/agency-runs` to select an existing workspace, and use the plugin ZIP for Desktop or Cowork skills. See `soundingroom install --help` for options.
+Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope project` or `--scope user` to choose where the skills are installed. The Claude Code target also installs the SoundingRoom agent, and Cursor also gets MCP configuration. Choose `claude-desktop` explicitly for Desktop MCP configuration. Claude Desktop and user-scope installs that include Cursor require an existing workspace via `--workspace-root /path/to/agency-runs`. Use the plugin ZIP for Desktop or Cowork skills. See `soundingroom install --help` for options.
+
+Run the installer from a persistent Python environment and keep generated MCP entries local. They include absolute paths to the environment and workspace. Use `--force` when you intend to replace an existing SoundingRoom entry with different settings.
 
 The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Run `soundingroom outcomes --list` to see the available actions.
 

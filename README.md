@@ -161,7 +161,7 @@ soundingroom doctor
 soundingroom install --target codex --scope project --dry-run
 ```
 
-Run the installer from the project directory or pass `--project-dir /path/to/project` for project scope. Drop `--dry-run` to apply the plan. Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope user` if you want those skills available across projects. The Claude Code target also installs the SoundingRoom agent, and Cursor also gets MCP configuration. Choose `claude-desktop` explicitly to configure MCP in Claude Desktop and use `--workspace-root /path/to/agency-runs` to select an existing workspace. Use the ZIP above for the Desktop and Cowork plugin skills. Run `soundingroom install --help` for the supported options.
+Run the installer from the project directory or pass `--project-dir /path/to/project` for project scope. Drop `--dry-run` to apply the plan. Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope user` if you want those skills available across projects. The Claude Code target also installs the SoundingRoom agent, and Cursor also gets MCP configuration. Choose `claude-desktop` explicitly to configure MCP in Claude Desktop. Claude Desktop and user-scope installs that include Cursor require an existing workspace via `--workspace-root /path/to/agency-runs`. Use the ZIP above for the Desktop and Cowork plugin skills. Run `soundingroom install --help` for the supported options.
 
 Use `setup` to provision power modules. The MCP server uses stdio and the wheel’s bundled resources.
 

@@ -594,6 +594,9 @@ class WheelConformance(unittest.TestCase):
         python, cli, mcp = [str(bin_dir / (name + extension))
                             for name in ("python", "soundingroom", "soundingroom-mcp")]
         run([python, "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)])
+        purelib = Path(run([python, "-I", "-c",
+                            "import sysconfig; print(sysconfig.get_path('purelib'))"]).decode().strip())
+        (purelib / "skills").mkdir()
         bundle = Path(run([python, "-I", "-c",
                            "from soundingroom.registry import resolve_repo_root; print(resolve_repo_root())"])
                       .decode().strip())
@@ -617,7 +620,7 @@ class WheelConformance(unittest.TestCase):
 
         run([cli, "install", "--target", "claude", "--scope", "project", "--project-dir", str(workspace)])
         installed = workspace / ".claude"
-        self.assertEqual({path.name for path in (installed / "skills").iterdir()}, SKILLS)
+        self.assertEqual({path.name for path in (installed / "skills").iterdir() if path.is_dir()}, SKILLS)
         self.assertEqual((installed / "agents/soundingroom-agent.md").read_bytes(),
                          (bundle / "agents/soundingroom-agent.md").read_bytes())
         self.assertEqual(len(json.loads(run([mcp, "--list-tools"]))), 19)

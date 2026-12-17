@@ -352,7 +352,12 @@ class InstallTests(unittest.TestCase):
         original = {"setting": True, "mcpServers": {"other": {"command": "other"},
                                                    "soundingroom": {"args": ["--allow-network-llm"]}}}
         config.write_text(json.dumps(original), encoding="utf-8")
-        report = self.run_install("--target", "cursor", "--project-dir", self.project)
+        result = self.run_install("--target", "cursor", "--project-dir", self.project, expected=1)
+        self.assertIn("Use --force to replace", result["error"])
+        self.assertEqual(json.loads(config.read_bytes()), original)
+        self.assertFalse((config.parent / "skills").exists())
+        report = self.run_install("--target", "cursor", "--project-dir", self.project, "--force")
+        self.assertEqual(report, self.run_install("--target", "cursor", "--project-dir", self.project))
         self.assert_skills(self.project, "cursor")
         updated = json.loads(config.read_bytes())
         self.assertEqual(updated["setting"], original["setting"])
@@ -385,12 +390,15 @@ class InstallTests(unittest.TestCase):
                 self.run_install("--target", target, "--scope", "user")
                 self.assert_skills(self.home, target)
 
-    def test_desktop_preview_and_merge_with_explicit_or_current_workspace(self):
+    def test_desktop_and_user_cursor_require_explicit_workspace(self):
         self.project.mkdir()
         self.enterContext(patch("soundingroom.install.sys.platform", "darwin"))
         self.enterContext(patch("soundingroom.install.Path.cwd", return_value=self.root))
         config = self.home / "Library/Application Support/Claude/claude_desktop_config.json"
-        report = self.run_install("--target", "claude-desktop", "--dry-run")
+        for opts in (("--target", "claude-desktop"), ("--target", "cursor", "--scope", "user")):
+            result = self.run_install(*opts, "--dry-run", expected=1)
+            self.assertIn("require --workspace-root", result["error"])
+        report = self.run_install("--target", "claude-desktop", "--workspace-root", self.root, "--dry-run")
         self.assertEqual(report["files"], [str(config)])
         entry = report["mcp"][str(config)]["mcpServers"]["soundingroom"]
         self.assertEqual(entry["args"][-2:], ["--workspace-root", str(self.root)])

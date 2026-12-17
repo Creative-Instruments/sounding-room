@@ -131,7 +131,7 @@ def resolve_repo_root(explicit: Path | None = None) -> Path:
             option = "--repo-root" if explicit is not None else "SOUNDINGROOM_ROOT"
             raise ValueError(f"{option} must contain a skills/ directory.")
         return root
-    for root in (SOURCE_ROOT, BUNDLE_ROOT):
+    for root in (BUNDLE_ROOT, SOURCE_ROOT):
         if (root / "skills").is_dir():
             return root
     raise ValueError("SoundingRoom assets were not found. Set SOUNDINGROOM_ROOT to a directory with skills/.")

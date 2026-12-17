@@ -99,7 +99,7 @@ def _desktop_config(home: Path) -> Path:
     return base / "claude_desktop_config.json"
 
 
-def _configuration(path: Path, entry: dict) -> tuple[bytes | None, bytes]:
+def _configuration(path: Path, entry: dict, *, force: bool) -> tuple[bytes | None, bytes]:
     def unique_keys(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
@@ -116,7 +116,13 @@ def _configuration(path: Path, entry: dict) -> tuple[bytes | None, bytes]:
                              parse_constant=invalid_constant) if original is not None else {}
         if not isinstance(updated, dict) or not isinstance(updated.setdefault("mcpServers", {}), dict):
             raise ValueError("Expected an object with an mcpServers object.")
-        updated["mcpServers"]["soundingroom"] = entry
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"Malformed MCP configuration at {path}. Repair it before installing.") from exc
+    servers = updated["mcpServers"]
+    if "soundingroom" in servers and servers["soundingroom"] != entry and not force:
+        raise ValueError(f"Existing SoundingRoom MCP entry at {path} differs. Use --force to replace it.")
+    servers["soundingroom"] = entry
+    try:
         rendered = json.dumps(updated, ensure_ascii=True, allow_nan=False, indent=2) + "\n"
     except (ValueError, RecursionError) as exc:
         raise ValueError(f"Malformed MCP configuration at {path}. Repair it before installing.") from exc
@@ -147,6 +153,8 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
     targets = tuple(SKILL_DESTINATIONS) if target == "all" else (target,)
     if project_dir is not None and scope == "user":
         raise ValueError("--project-dir applies to project scope. Use --workspace-root to configure MCP.")
+    if workspace_root is None and ("claude-desktop" in targets or (scope == "user" and "cursor" in targets)):
+        raise ValueError("Claude Desktop and user-scope Cursor MCP installations require --workspace-root.")
     project = _directory(project_dir or Path.cwd(), "--project-dir")
     home = Path.home().resolve()
     base = home if scope == "user" else project
@@ -196,8 +204,6 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
             path = base / ".cursor/mcp.json"
         elif client == "claude-desktop":
             path = _desktop_config(home)
-            if not workspace.is_dir():
-                raise ValueError("Claude Desktop needs an existing workspace. Pass --workspace-root.")
         else:
             continue
         _protect_runtime(path, runtime)
@@ -206,7 +212,7 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
             "args": ["-I", str(Path(__file__).resolve().with_name("mcp_server.py")),
                      "--repo-root", str(runtime), "--workspace-root", str(workspace)],
         }
-        configs[path] = _configuration(path, entry)
+        configs[path] = _configuration(path, entry, force=force)
         mcp[str(path)] = {"mcpServers": {"soundingroom": entry}}
 
     if not dry_run:
@@ -228,4 +234,6 @@ def format_install(report: dict) -> str:
     lines.extend(report["files"])
     for path, config in report["mcp"].items():
         lines.append(f"\nMCP entry for {path}\n{json.dumps(config, indent=2)}")
+    if report["mcp"]:
+        lines.append("\nGenerated MCP entries use local absolute paths. Keep them local and use a persistent Python environment.")
     return "\n".join(lines)

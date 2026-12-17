@@ -20,9 +20,13 @@ soundingroom install --target codex --scope project --dry-run
 soundingroom install --target codex --scope project
 ```
 
-Use `--scope project` for one project or `--scope user` for skills shared across projects. The coding targets are `claude`, `codex`, `gemini`, and `cursor`. Use `all` for all four. Cursor also gets MCP configuration. To configure MCP for Claude Desktop, select `claude-desktop` explicitly and use `--workspace-root /path/to/agency-runs` to scope its filesystem access. See `soundingroom install --help` for the options. For plugin installation through the host, use the following routes.
+Use `--scope project` for one project or `--scope user` for skills shared across projects. The coding targets are `claude`, `codex`, `gemini`, and `cursor`. Use `all` for all four. Cursor also gets MCP configuration. To configure MCP for Claude Desktop, select `claude-desktop` explicitly. Claude Desktop and user-scope installs that include Cursor require an existing workspace via `--workspace-root /path/to/agency-runs`. See `soundingroom install --help` for the options.
+
+The installer uses absolute paths to the current Python environment and workspace in generated MCP entries. Run it from a persistent Python environment and keep those entries local. Use the documented sample configs as templates for a team. An existing SoundingRoom entry with different settings requires `--force` to replace. Other servers’ settings are preserved.
 
 The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Run `soundingroom outcomes --list` to see the available actions.
+
+For plugin installation through the host, use the following routes.
 
 1. **Claude Team in Desktop or Cowork.** Download [`sounding-room-plugin.zip`](https://github.com/Creative-Instruments/sounding-room/releases/latest/download/sounding-room-plugin.zip). Keep it zipped and upload it under **Customize → Plugins** as a custom plugin. Start a new chat or Cowork task and open `/soundingroom-help`.
 2. **Claude Code.** Run these commands in Claude Code.
