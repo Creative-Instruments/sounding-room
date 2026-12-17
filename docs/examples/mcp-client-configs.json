@@ -2,11 +2,8 @@
   "claude_desktop_deterministic": {
     "mcpServers": {
       "soundingroom": {
-        "command": "/path/to/python3",
-        "args": ["-m", "soundingroom", "mcp", "--workspace-root", "/path/to/agency-runs"],
-        "env": {
-          "PYTHONPATH": "/path/to/sounding-room"
-        }
+        "command": "/path/to/venv/bin/soundingroom-mcp",
+        "args": ["--workspace-root", "/path/to/agency-runs"]
       }
     }
   },

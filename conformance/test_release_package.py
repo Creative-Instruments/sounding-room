@@ -51,7 +51,7 @@ class ReleasePackageTests(unittest.TestCase):
             )
 
             manifest = json.loads((ROOT / MODULE.MANIFEST_PATH).read_text(encoding="utf-8"))
-            self.assertEqual("2.2.1", manifest["release_version"])
+            self.assertEqual("2.3.0", manifest["release_version"])
             project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
             self.assertEqual(manifest["release_version"], project["version"])
             self.assertEqual(manifest["release_version"], __version__)
@@ -67,6 +67,7 @@ class ReleasePackageTests(unittest.TestCase):
                     "agents/soundingroom-agent.md",
                     "pyproject.toml",
                     "soundingroom/cli.py",
+                    "soundingroom/install.py",
                     "soundingroom/mcp_server.py",
                     "skills/soundingroom_chrome.py",
                     "docs/guides/agency-platform-deployment.md",

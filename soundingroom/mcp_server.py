@@ -22,7 +22,7 @@ from typing import BinaryIO
 
 
 SERVER_NAME = "soundingroom-mcp"
-VERSION = "2.2.1"
+VERSION = "2.3.0"
 PROTOCOLS = ("2025-03-26", "2024-11-05")
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 if not __package__:

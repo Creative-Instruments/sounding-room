@@ -22,6 +22,8 @@ soundingroom install --target codex --scope project
 
 Use `--scope project` for one project or `--scope user` for skills shared across projects. The coding targets are `claude`, `codex`, `gemini`, and `cursor`. Use `all` for all four. Cursor also gets MCP configuration. To configure MCP for Claude Desktop, select `claude-desktop` explicitly and use `--workspace-root /path/to/agency-runs` to scope its filesystem access. See `soundingroom install --help` for the options. For plugin installation through the host, use the following routes.
 
+The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Run `soundingroom outcomes --list` to see the available actions.
+
 1. **Claude Team in Desktop or Cowork.** Download [`sounding-room-plugin.zip`](https://github.com/Creative-Instruments/sounding-room/releases/latest/download/sounding-room-plugin.zip). Keep it zipped and upload it under **Customize → Plugins** as a custom plugin. Start a new chat or Cowork task and open `/soundingroom-help`.
 2. **Claude Code.** Run these commands in Claude Code.
 
@@ -225,7 +227,7 @@ Copy the named scenario and replace placeholder paths with absolute paths. Use a
 
 | Host | What to copy |
 | --- | --- |
-| Claude Desktop | Copy `claude_desktop_deterministic` into `claude_desktop_config.json`, merging its `mcpServers` entry into the existing object if present. Set the command to an absolute path to Python 3.11 or newer. It starts `-m soundingroom mcp` with `PYTHONPATH` pointing at the release checkout. Fully restart Desktop after the edit. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#claude-desktop). |
+| Claude Desktop | Copy `claude_desktop_deterministic` into `claude_desktop_config.json`, merging its `mcpServers` entry into the existing object if present. Use the absolute path to `soundingroom-mcp` in the Python environment where you installed the wheel. Fully restart Desktop after the edit. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#claude-desktop) |
 | Cursor | Copy `cursor_project_mcp` into `.cursor/mcp.json` and point it at the installed `soundingroom-mcp` executable. It launches with a workspace root and no network LLM opt-in. [MCP client configuration](https://py.sdk.modelcontextprotocol.io/get-started/real-host/#cursor). |
 | Agency backend | Use the launch fields from `agency_platform_headless_byo_api` and remove `_note`. Your backend resolves `${ANTHROPIC_API_KEY}` through its secret manager before spawning the server. For deterministic-only deployments, use the Cursor launch settings with the backend’s own workspace root. |
 

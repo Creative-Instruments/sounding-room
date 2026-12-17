@@ -77,7 +77,7 @@ PARTITIONS: dict[str, tuple[str, ...]] = {
 EXPECTED_TEST_COUNTS = {
     "workflow-contracts": 3,
     "smoke": 82,
-    "sounding-room-skills": 239,
+    "sounding-room-skills": 251,
     "outcome-release": 361,
     "calibration-engine-and-evaluation": 183,
     "calibration-contracts-and-lifecycle": 86,

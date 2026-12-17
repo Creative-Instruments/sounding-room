@@ -604,7 +604,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(marketplace["name"], codex_marketplace["name"])
         codex_plugin = codex_marketplace["plugins"][0]
         self.assertEqual(plugin["name"], codex_plugin["name"])
-        self.assertEqual("2.2.1", plugin["version"])
+        self.assertEqual("2.3.0", plugin["version"])
         self.assertEqual(plugin["version"], codex_plugin["version"])
         self.assertEqual(
             {"source": "local", "path": "./"},
@@ -624,7 +624,7 @@ class PackageTests(unittest.TestCase):
             "gemini-extension.json",
         ):
             manifest = json.loads(source(relative_path))
-            self.assertEqual("2.2.1", manifest["version"])
+            self.assertEqual("2.3.0", manifest["version"])
             self.assertEqual(plugin["name"], manifest["name"])
             if relative_path != "gemini-extension.json":
                 self.assertEqual("Creative Instruments", manifest["author"]["name"])
