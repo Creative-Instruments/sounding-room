@@ -22,6 +22,7 @@ SKILL_DESTINATIONS = {
 }
 TARGETS = (*SKILL_DESTINATIONS, "claude-desktop", "all")
 AGENT = Path("agents/soundingroom-agent.md")
+SHARED_SKILL_FILES = ("soundingroom_chrome.py", "studio.css")
 IGNORED_DIRECTORIES = {"__pycache__", "env", "venv"}
 
 
@@ -158,9 +159,20 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
         if client not in SKILL_DESTINATIONS:
             continue
         _protect_runtime(base, runtime)
+        skill_root = base / SKILL_DESTINATIONS[client]
+        for filename in SHARED_SKILL_FILES:
+            source = runtime / "skills" / filename
+            destination = skill_root / filename
+            _check_path(source)
+            _check_path(destination)
+            if not source.is_file():
+                raise ValueError(f"SoundingRoom is missing its shared skill asset {filename}.")
+            if destination.exists() and not force and destination.read_bytes() != source.read_bytes():
+                raise ValueError(f"Existing asset at {destination} differs from SoundingRoom. Use --force to update it.")
+            copies[destination] = source
         for skill in SKILLS:
             source = runtime / "skills" / skill.slug
-            destination = base / SKILL_DESTINATIONS[client] / skill.slug
+            destination = skill_root / skill.slug
             _check_skill(destination, skill.slug, force=force)
             for source_file in _skill_files(source):
                 path = destination / source_file.relative_to(source)

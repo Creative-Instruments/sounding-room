@@ -318,10 +318,12 @@ class InstallTests(unittest.TestCase):
 
     def assert_skills(self, base, target):
         installed = base / SKILL_DESTINATIONS[target]
-        self.assertEqual({path.name for path in installed.iterdir()}, {skill.slug for skill in SKILLS})
+        self.assertEqual({path.name for path in installed.iterdir() if path.is_dir()}, {skill.slug for skill in SKILLS})
         for skill in SKILLS:
             path = Path(skill.slug, "SKILL.md")
             self.assertEqual((installed / path).read_bytes(), (ROOT / "skills" / path).read_bytes())
+        for filename in ("soundingroom_chrome.py", "studio.css"):
+            self.assertEqual((installed / filename).read_bytes(), (ROOT / "skills" / filename).read_bytes())
 
     def test_default_dry_run_lists_exact_files_without_writes(self):
         report = self.run_install("--project-dir", self.project, "--dry-run")
@@ -339,6 +341,10 @@ class InstallTests(unittest.TestCase):
         self.run_install("--target", "claude", "--scope", "project", "--project-dir", self.project)
         self.assert_skills(self.project, "claude")
         self.assertEqual((self.project / ".claude" / AGENT).read_bytes(), (ROOT / AGENT).read_bytes())
+        renderer = self.project / ".claude/skills/focus-group-moderator/scripts/render_focus_group_html.py"
+        result = subprocess.run([sys.executable, "-E", "-s", renderer, "--help"], cwd=self.project,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_cursor_merge_keeps_other_servers_and_launches_offline(self):
         config = self.project / ".cursor/mcp.json"
