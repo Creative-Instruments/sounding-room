@@ -23,7 +23,7 @@ _MODEL_ID = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 _FENCED_JSON = re.compile(r"\A\x60{3}(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*\x60{3}\Z", re.DOTALL | re.IGNORECASE)
 _LOCAL_ROOT = (
     r"(?:file://|[A-Za-z]:[\\/]|\\\\[\w.-]+\\|~[\\/]|"
-    r"/(?:Users|home|private|tmp|var|opt|etc|Volumes|mnt|srv|root|System|Library|workspace|data|app)/)"
+    r"/(?:Users|home|private|tmp|var|opt|etc|Volumes|mnt|srv|root|System|Library|workspace|data|app|usr|proc|bin|sbin|lib|sys|dev|run|boot)/)"
 )
 _PATH_OR_LINK = re.compile(
     rf"""
@@ -226,8 +226,11 @@ def _jobs_from(document, scrubber: _InputScrubber) -> list[dict]:
                 packet["variant_id"] = packet["exposure"]["variant_id"]
             if "job_id" not in packet and "packet_id" in packet:
                 packet["job_id"] = packet["packet_id"]
-        if schema == "content-simulation-jobs-v1":
-            exposure = packet.get("exposure")
+        exposure = packet.get("exposure")
+        content_job = schema == "content-simulation-jobs-v1" or (
+            _object(exposure) and ("variant_map" in packet or "claim_map" in packet or "variant_id" in exposure)
+        )
+        if content_job:
             items = exposure.get("items", [exposure]) if _object(exposure) else []
             if (not isinstance(items, list) or not items
                     or any(not _object(item) or not re.fullmatch(r"option-[1-9][0-9]*", str(item.get("variant_id")))

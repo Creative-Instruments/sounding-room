@@ -57,8 +57,9 @@ person values, rows, raw paths, or source samples into the profile.
 The profile does not map fields, join files, transform data, infer ambiguous
 meaning, de-identify records, or authorize downstream use. Candidate roles,
 units, and denominators require confirmation. A detected name, handle, email,
-phone, address, device/cookie/advertising ID, IP address, account ID, or
-person-level event/transaction pattern routes to private aggregation; do not
+phone, address, device/cookie/advertising ID, IP address, account ID, contact
+ID, free-text comment, or person-level event/transaction pattern routes to
+private aggregation; do not
 try to remove identifiers in this route. Formula cells, external links,
 macros, encryption, legacy workbooks, malformed files, and unsafe formats are
 rejected.
@@ -162,8 +163,8 @@ Run `prepare-private-evidence.py`. It must complete:
 - schema and input-fingerprint validation;
 - missingness and usable-row analysis;
 - direct-identifier and quasi-identifier review;
-- small-cell and rare-combination risk;
-- contribution and duplicate-entity review;
+- small-cell and rare-combination observations for reviewer inspection;
+- repeated-entity observations for reviewer inspection;
 - time-window and outcome completeness;
 - leakage checks;
 - retention and release-mode checks.
@@ -172,11 +173,11 @@ Do not start machine learning when the audit is blocked.
 
 ### 4. Build Aggregate Evidence
 
-For CRM or customer evidence, produce `audience-first-party-evidence-v1` with privacy-safe distributions, cross-tabs, missingness, coverage, limitations, and optional exploratory segment candidates.
+For CRM or customer evidence, produce `audience-first-party-evidence-v1` with aggregate distributions, cross-tabs, missingness, coverage, limitations, and optional exploratory segment candidates.
 
-For performance evidence, produce `audience-performance-evidence-v1` with privacy-safe cohort outcomes, a frozen temporal split, optional retrospective model results, and a narrow calibration scope.
+For performance evidence, produce `audience-performance-evidence-v1` with aggregate cohort outcomes, a frozen temporal split, optional retrospective model results, and a narrow calibration scope.
 
-Suppress cells smaller than the approved minimum. Keep suppressed values out of the handoff rather than masking only their labels.
+Record the approved minimum cell size in the audit and review the handoff before approval. Do not describe the current release as omitting every small cell.
 
 ### 5. Add Modeling Only When Justified
 
@@ -201,7 +202,7 @@ For performance modeling:
 
 ### 6. Review Privacy And Utility
 
-The default release is aggregate-only or small-cell-suppressed. Use k-anonymity or differential privacy only when the intended release warrants it and its parameters are approved.
+The default release is aggregate-only. Use k-anonymity or differential privacy only when the intended release warrants it and its parameters are approved. Do not describe the default aggregate release as a completed small-cell suppression step.
 
 SDV or another tabular synthesizer is optional for development or controlled sharing. Evaluate privacy and utility separately. Synthetic generation does not establish anonymity or audience validity.
 

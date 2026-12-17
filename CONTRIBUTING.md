@@ -1,6 +1,6 @@
 # Contributing
 
-SoundingRoom is a seven-skill plugin maintained by Creative Instruments. Preserve each skill’s runtime contracts, immutable package formats, and the co-shipped release manifest.
+SoundingRoom is a ten-skill plugin maintained by Creative Instruments. Preserve each skill’s runtime contracts, immutable package formats, and the co-shipped release manifest.
 
 ## Development setup
 
@@ -30,17 +30,21 @@ Use a virtual environment. Concordia power mode has a separate [optional depende
 
 ## Public validation
 
-Run the focused package and documentation checks first:
+Pull-request CI runs the closed partitions below. Run the same set locally before you open a pull request:
 
 ```bash
 python3 conformance/ci_fast_validation.py verify-inventory
 python3 conformance/ci_fast_validation.py run workflow-contracts
 python3 conformance/ci_fast_validation.py run smoke
 python3 conformance/ci_fast_validation.py run sounding-room-skills
-python3 -m unittest conformance.test_public_documentation conformance.test_release_package -v
+python3 conformance/ci_fast_validation.py run documentation-and-methods
+python3 conformance/ci_fast_validation.py run task9-runtime
+python3 conformance/ci_fast_validation.py run tier4-review
+python3 conformance/ci_fast_validation.py run tier4-library
+python3 conformance/ci_fast_validation.py run outcome-release
 ```
 
-Run the broader conformance suite for runtime changes:
+The version-tag workflow runs the calibration partitions. Those partitions, plus the modules listed as full-conformance-only in `conformance/ci_fast_validation.py`, need the sealed Linux sandbox or stay outside pull-request CI. Run the complete discover for runtime changes:
 
 ```bash
 python3 -m unittest discover -s conformance -p 'test_*.py' -v

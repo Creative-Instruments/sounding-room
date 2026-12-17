@@ -214,6 +214,8 @@ class OfflineReadout(HTMLParser):
         if srcset:
             normalized = re.sub(r"data:[^\s]+", "", normalized, flags=re.I)
         elif normalized.lower().startswith("data:"):
+            if source.startswith(("<script>", "<iframe>", "<embed>", "<object>", "<frame>")):
+                raise SessionError(f"offline HTML contains an external {source}")
             return
         if cls.NETWORK.search(normalized):
             raise SessionError(f"offline HTML contains an external {source}")

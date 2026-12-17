@@ -64,8 +64,8 @@ Select the matching channel playbook (read only the channel file needed for the 
 | Preset | Default Panelists | Best For |
 |---|---|---|
 | `pulse` | 1 per grounded profile | Fast directional sanity check |
-| `quick` | 18 (range 15–20) | Rapid single-asset diagnostic or 2-variant A/B check |
-| `standard` | 40 (range 30–50) | Client-ready A/B, pricing, or What-If comparison |
+| `quick` | 18, or the grounded profile count when that count is higher | Rapid single-asset diagnostic or 2-variant A/B check |
+| `standard` | 40, or the grounded profile count when that count is higher | Client-ready A/B, pricing, or What-If comparison |
 | `large` | 100 | High-resolution segment breakdowns & social/PR ripple tests |
 | `custom` | Any positive integer | Exact budget or stakeholder-requested panel size |
 

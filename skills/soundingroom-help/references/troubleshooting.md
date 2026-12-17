@@ -13,8 +13,8 @@ Every SoundingRoom testing skill shows you the exact planned call count *before*
 | Preset | `ask-the-panel` | `content-simulator` | `crisis-simulator` | Best for |
 | --- | ---: | ---: | ---: | --- |
 | `pulse` | 1 per profile | 1 per profile | 1 per profile | Fast sanity check while drafting |
-| `quick` | 20 | 18 (15–20) | 18 | Rapid diagnostic or 2-variant check |
-| `standard` | 40 | 40 (30–50) | 42 | Client-ready comparisons & tabletops |
+| `quick` | 20 | 18, or more when there are more grounded profiles | 18 | Rapid diagnostic or 2-variant check |
+| `standard` | 40 | 40, or more when there are more grounded profiles | 42 | Client-ready comparisons & tabletops |
 | `large` | 100 | 100 | 100 | High-resolution segment cuts & ripple tests |
 | `custom` | Any positive int | Any positive int | Any positive int | Exact budget or stakeholder-requested count |
 
@@ -110,7 +110,7 @@ SoundingRoom enforces strict separation between private row-level data and LLM p
 
 - **Always start private files in `audience-data-lab`:** Raw CRM, customer, sales, retention, or event-level CSV/JSON/JSONL/XLSX files must never be handed directly to `audience-panel-builder`, `content-simulator`, `ask-the-panel`, or `audience-ad-testing-lab`.
 - **What never enters prompts or saved panels:** Names, emails, phone numbers, social handles, account/device/cookie IDs, IP addresses, raw rows, and person-level free text.
-- **How privacy is enforced:** `audience-data-lab` profiles files locally, requires explicit column classification and data-owner approval before processing, enforces small-cell suppression (keeping suppressed counts out of the handoff rather than just masking labels), and emits a hash-bound aggregate JSON handoff (`authorized-audience-handoff-v1`, `audience-first-party-evidence-v1`, or `audience-performance-evidence-v1`).
+- **How privacy is enforced:** `audience-data-lab` profiles files locally, requires explicit column classification and data-owner approval before processing, records small-cell suppression observations in the audit for review, and emits a hash-bound aggregate JSON handoff (`authorized-audience-handoff-v1`, `audience-first-party-evidence-v1`, or `audience-performance-evidence-v1`). Review that handoff before approval.
 - **Ad-platform exports vs. CRM:** `real-world-outcome-data-prep` accepts **aggregate** ad-platform exports (Meta, Google Ads, LinkedIn, TikTok, DV360, The Trade Desk, Xandr, generic programmatic) only—it rejects CRM, analytics, and person/event/device-level exports.
 
 ## 7. Voicebanks, Consumer Raking, and Response Options

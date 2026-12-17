@@ -169,11 +169,11 @@ If a saved panel repeatedly ranks ads differently from eligible live campaigns, 
 The standalone wheel includes the CLI, skills, and runtime resources. Run it on demand with `uvx`, or install it into a Python environment for repeated use. Use Python 3.11 or newer, or Python 3.12 or newer for Concordia.
 
 ```bash
-uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0 soundingroom doctor
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@main soundingroom doctor
 ```
 
 ```bash
-pip install git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0
+pip install git+https://github.com/Creative-Instruments/sounding-room.git@main
 soundingroom doctor
 soundingroom install --target codex --scope project --dry-run
 ```

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 import csv
 import ctypes
+import zipfile
 from datetime import date, datetime
 import errno
 import io
@@ -131,7 +132,7 @@ _STRUCTURAL_VALUE_FIELDS = {
 }
 _PROHIBITED_OUTPUT_FIELDS = {
     "email", "phone", "name", "address", "device_id", "cookie_id",
-    "advertising_id", "ip_address", "account_id",
+    "advertising_id", "ip_address", "account_id", "contact_id",
 }
 _DETAIL_KEYS = {
     "select": {"selected_fields", "dropped_fields"},
@@ -767,9 +768,24 @@ def _read_json(data: bytes, record_path: str) -> tuple[list[str], Rows]:
     return fields, [dict(row) for row in records]
 
 
+def _require_bounded_xlsx(data: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = archive.infolist()
+            if len(members) > 128:
+                raise ContractError("workbook contains too many members")
+            compressed = sum(info.compress_size for info in members)
+            uncompressed = sum(info.file_size for info in members)
+            if uncompressed > 250 * 1024 * 1024 or (compressed and uncompressed / compressed > 20):
+                raise ContractError("workbook expands beyond the inspection limit")
+    except zipfile.BadZipFile as exc:
+        raise ContractError("XLSX input cannot be opened safely") from exc
+
+
 def _read_xlsx(data: bytes, sheet_name: str | None) -> tuple[list[str], Rows]:
     if sheet_name is None:
         raise ContractError("XLSX selection must name an approved sheet")
+    _require_bounded_xlsx(data)
     try:
         workbook = load_workbook(
             io.BytesIO(data),

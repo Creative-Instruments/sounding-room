@@ -2,7 +2,7 @@
 
 **SoundingRoom · Creative Instruments**
 
-Turn permissioned CRM, pipeline, customer, or campaign exports into **privacy-reviewed aggregate evidence** locally — so your first-party data strengthens audience research without raw rows, direct identifiers, or person-level free text ever entering a prompt or panel.
+Turn permissioned CRM, pipeline, customer, or campaign exports into **locally reviewed aggregate evidence** so first-party data can inform audience research without putting raw rows, direct identifiers, or person-level free text into a prompt or panel.
 
 ## Example prompts
 
@@ -27,7 +27,7 @@ Turn permissioned CRM, pipeline, customer, or campaign exports into **privacy-re
 - **Inputs:** Permissioned local tabular files (CSV/JSON), a frozen purpose and population definition, field classifications, minimum cell-size threshold, release rules, and retention terms.
 - **Outputs:**
   - Human-readable methodology report (HTML).
-  - Privacy and processing audit (including small-cell suppression checks).
+  - Privacy and processing audit, including small-cell observations for review.
   - Approved aggregate first-party audience evidence or performance evidence handoff.
 
 Raw rows, direct identifiers, private messages, and person-level free text never enter downstream panels or prompts.

@@ -31,7 +31,7 @@ Keep only in-memory or explicitly approved local working data. Do not persist in
 
 ### Release zone
 
-Release only the audit, readable methodology report, and approved aggregate handoff. Scan every release for direct identifiers, prohibited column names, rare values, raw input paths, and unexpected fields.
+Release only the audit, readable methodology report, and approved aggregate handoff. Reject released keys named `raw_rows` or `row_samples`. Review the handoff for classified direct identifiers, rare values, and unexpected fields before approval.
 
 ## Required Controls
 
@@ -39,8 +39,8 @@ Release only the audit, readable methodology report, and approved aggregate hand
 - Classify every column once.
 - Exclude direct identifiers, sensitive fields, ignored fields, and free text from analysis.
 - Treat quasi-identifiers as privacy-risk fields, not default model features.
-- Suppress rare categories before aggregation or modeling.
-- Bound one entity’s contribution when multiple rows per entity exist.
+- Record rare-category and repeated-entity observations in the audit for reviewer inspection.
+- Do not treat the current aggregate release as a completed suppression or contribution-bound control.
 - Reject joins that create unreviewed high-cardinality combinations.
 - Separate fitting and validation by time when outcomes are temporal.
 - Hash inputs without copying their contents.
@@ -50,7 +50,7 @@ Release only the audit, readable methodology report, and approved aggregate hand
 
 ### Aggregate only
 
-Default. Release distributions and cross-tabs only when cells meet the approved minimum.
+Default. Release aggregate distributions and cross-tabs, and review cell sizes in the audit before approval.
 
 ### K-anonymous
 
@@ -71,7 +71,7 @@ Fail closed when:
 - permission is unconfirmed;
 - columns are unclassified or multiply classified;
 - direct identifiers appear in released output;
-- small cells would be exposed;
+- the operator has not reviewed recorded small-cell observations;
 - a requested formal privacy method is unavailable;
 - an output cannot be reconciled to its input and configuration hashes;
 - the retention plan is absent;

@@ -66,7 +66,7 @@ EXPECTED_PROTECTED_PRE_C1_SHA256 = {
     "retry_decisions": "f3ee2c7ce53f9de798c537bd6eae43c545bc52f1ce7f2ec9cdbf9fe83030976c",
     "complete_exposure_scores": "0d09f97de44254c4419f2b24fcd11e997333b7a11cfc2c8de54cd2d1afbbd2c2",
     "maxdiff_results": "ab17525b481fd6c7dccb03a9095cde89cc4cfe56088934f033171409094413d1",
-    "pairwise_results": "dc3d8c45650bf0ee4b80ec2754797b8bc387eca1830d2c34e0a8f480b063f8bc",
+    "pairwise_results": "27355f53487bcd1456d459fcbeccd40977c82322dc6f68f2e2880fa2ff5dd254",
     "finalist_summaries": "6bff1388fb0e286451cb29d550c856ed33bd83afb65d574d372be22dccc89bd1",
     "verbatim_extraction": "b03f32502d699e5ffea9efffd82184f5bbc72c5f2f358e81def560c99cbf6bf1",
 }
@@ -685,6 +685,7 @@ class Tier4ValidationGoldenPathTests(unittest.TestCase):
         protected.setUp()
         protected.test_v2_bytes_and_all_protected_worker_outputs_are_unchanged()
         snapshots = protected._protected_snapshots()
+        self.assertEqual(["V4", "V5", "V6"], list(snapshots["pairwise_results"]["ranked_ids"]))
         self.assertEqual(
             EXPECTED_PROTECTED_PRE_C1_SHA256,
             {

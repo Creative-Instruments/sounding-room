@@ -1550,10 +1550,9 @@ class TestContentReviewRegressions(unittest.TestCase):
         self.write_round1([self.response(job) for job in self.plan()])
         aggregate_simulation(self.run_dir)
         report = render_simulation_html(self.run_dir)
-        self.assertIn(
-            """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">""",
-            report,
-        )
+        self.assertIn("script-src 'sha256-", report)
+        self.assertNotIn("script-src 'unsafe-inline'", report)
+        self.assertIn("img-src data:", report)
 
 
         with self.subTest("Quality alert is conditional and omits worker inputs from downloads"):

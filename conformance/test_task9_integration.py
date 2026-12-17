@@ -54,7 +54,15 @@ FAST_CI_MARKERS = (
     "ci_fast_validation.py run workflow-contracts",
     "ci_fast_validation.py run smoke",
     "ci_fast_validation.py run sounding-room-skills",
+    "ci_fast_validation.py run documentation-and-methods",
+    "ci_fast_validation.py run task9-runtime",
+    "ci_fast_validation.py run tier4-review",
+    "ci_fast_validation.py run tier4-library",
+    "ci_fast_validation.py run outcome-release",
     "conformance.test_release_package",
+    "conformance.test_public_documentation",
+    "conformance.test_population_runtime_golden_paths",
+    "conformance.test_pairwise",
 )
 RELEASE_GATE_MARKERS = (
     "uses: ./.github/actions/setup-private-stage",
@@ -1000,7 +1008,6 @@ class RuntimeAndPackageIntegrationTests(unittest.TestCase):
         self.assertNotIn("node --check", workflow)
         self.assertNotIn("uses: ./.github/actions/setup-private-stage", workflow)
         for heavy in (
-            "ci_fast_validation.py run outcome-release",
             "calibration-engine-and-evaluation",
             "calibration-contracts-and-lifecycle",
         ):
@@ -1018,7 +1025,14 @@ class RuntimeAndPackageIntegrationTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         jobs = workflow.split("jobs:\n", 1)[1]
         self.assertEqual(
-            ["contract-and-package"],
+            [
+                "documentation-and-methods",
+                "task9-runtime",
+                "tier4-review",
+                "tier4-library",
+                "outcome-release",
+                "contract-and-package",
+            ],
             re.findall(r"^  ([a-z][a-z0-9-]*):$", jobs, re.MULTILINE),
         )
         self.assertNotIn("\n  validate:\n", workflow)
@@ -1030,6 +1044,11 @@ class RuntimeAndPackageIntegrationTests(unittest.TestCase):
             "ci_fast_validation.py run workflow-contracts",
             "ci_fast_validation.py run smoke",
             "ci_fast_validation.py run sounding-room-skills",
+            "ci_fast_validation.py run documentation-and-methods",
+            "ci_fast_validation.py run task9-runtime",
+            "ci_fast_validation.py run tier4-review",
+            "ci_fast_validation.py run tier4-library",
+            "ci_fast_validation.py run outcome-release",
             "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
         ):
             self.assertIn(required, workflow)

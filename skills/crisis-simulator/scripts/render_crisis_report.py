@@ -4,6 +4,7 @@
 import argparse
 import base64
 import csv
+from hashlib import sha256
 from html import escape
 import io
 import json
@@ -244,6 +245,40 @@ if (stageFilter) {
 
 def h(value):
     return escape(str(value), quote=True)
+
+
+_NUMERIC_KEYS = frozenset({
+    "respondents", "elevated", "count", "stakeholders",
+    "planned_calls", "response_delta_pp", "second_wave_delta_pp", "stage",
+})
+
+
+def number(value, label="value"):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a number")
+    return value
+
+
+def require_report_numbers(value, label="report"):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in _NUMERIC_KEYS and item is not None:
+                number(item, f"{label}.{key}")
+            if key == "exposed" and item is not None and not isinstance(item, bool):
+                number(item, f"{label}.{key}")
+            if key in {"stances", "actions", "groups", "group_counts"} and isinstance(item, dict):
+                for nested_key, nested in item.items():
+                    if nested is not None and not isinstance(nested, (dict, list)):
+                        number(nested, f"{label}.{key}.{nested_key}")
+            require_report_numbers(item, f"{label}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            require_report_numbers(item, f"{label}[{index}]")
+
+
+def spreadsheet_value(value):
+    text = str(value)
+    return "'" + text if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) else text
 
 
 def group_name(group):
@@ -596,9 +631,10 @@ def downloads(report, labels):
     for row in report["matrix"]:
         writer.writerow([
             row["stage"], spreadsheet_text(labels[row["variant_id"]]), spreadsheet_text(row["group"]),
-            row["respondents"], row["exposed"], row["elevated"],
-            *(row["stances"][stance] for stance in crisis.STANCES),
-            *(row["actions"][action] for action in crisis.ACTIONS),
+            spreadsheet_value(row["respondents"]), spreadsheet_value(row["exposed"]),
+            spreadsheet_value(row["elevated"]),
+            *(spreadsheet_value(row["stances"][stance]) for stance in crisis.STANCES),
+            *(spreadsheet_value(row["actions"][action]) for action in crisis.ACTIONS),
         ])
     json_url = data_url(json.dumps(report, ensure_ascii=False, indent=2), "application/json")
     csv_url = data_url(stream.getvalue(), "text/csv")
@@ -615,6 +651,7 @@ def render(report):
         raise ValueError("Expected a crisis-run-v1 report")
     if report.get("engine") not in (crisis.ENGINE_NATIVE, crisis.ENGINE_CONCORDIA):
         raise ValueError("Unknown crisis engine")
+    require_report_numbers(report)
     labels = {None: "Incident baseline", **{v["id"]: v["label"] for v in report["variants"]}}
     tabs = "".join(f'<a href="#{key}">{h(label)}</a>' for key, label in TABS)
     sections = (executive(report), matrix(report, labels), statements(report),
@@ -625,9 +662,10 @@ def render(report):
     byline = "" if report["title"].casefold().startswith(organization.casefold()) else (
         f'<span class="byline">{h(organization)}</span>'
     )
+    script_hash = base64.b64encode(sha256(SCRIPT.encode("utf-8")).digest()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{script_hash}'; font-src data:; base-uri 'none'; form-action 'none'">
 <title>{h(report["title"])} | SoundingRoom</title>
 <style>{STYLES}{soundingroom.stylesheet()}
 body .kpi {{font-size:var(--title)}}

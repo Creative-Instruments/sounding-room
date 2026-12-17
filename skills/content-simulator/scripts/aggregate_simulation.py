@@ -139,14 +139,25 @@ def _validate_round1_record(
     if not summary or not artifact:
         return False, "reaction_summary and artifact_text must be non-empty strings", None
 
-    raw_claims = rec.get("claim_ratings") or {}
+    raw_claims = rec.get("claim_ratings")
     claim_ratings: dict[str, int] = {}
     claim_map = job_claim_maps.get(job_id)
-    if isinstance(raw_claims, Mapping):
+    expected_claims = {}
+    if claim_map is not None:
+        expected_claims = claim_map.get(vid, {})
+    if raw_claims in (None, {}):
+        if expected_claims:
+            return False, "claim_ratings must include an integer 1..5 for every claim", None
+    elif not isinstance(raw_claims, Mapping):
+        return False, "claim_ratings must be an object", None
+    else:
         for cid, cval in raw_claims.items():
-            canonical_id = str(cid) if claim_map is None else claim_map.get(vid, {}).get(cid)
-            if canonical_id is not None and type(cval) is int and 1 <= cval <= 5:
-                claim_ratings[canonical_id] = cval
+            canonical_id = str(cid) if claim_map is None else expected_claims.get(cid)
+            if canonical_id is None or type(cval) is not int or not (1 <= cval <= 5):
+                return False, f"Claim rating '{cid}' must be an integer 1..5", None
+            claim_ratings[canonical_id] = cval
+        if expected_claims and set(claim_ratings) != set(expected_claims.values()):
+            return False, "claim_ratings must include an integer 1..5 for every claim", None
 
     cleaned = {
         "job_id": job_id,

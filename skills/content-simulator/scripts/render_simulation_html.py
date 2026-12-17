@@ -10,10 +10,12 @@ import argparse
 import base64
 from datetime import datetime
 import csv
+import hashlib
 import html
 import io
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Any, Mapping, Sequence
 
@@ -60,6 +62,42 @@ POLARITY_SHADES: dict[str, tuple[str, ...]] = {
 
 def _esc(value: Any) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
+
+
+_NUMERIC_KEYS = frozenset({
+    "n", "count", "mean", "pct", "share", "panel_size", "grounded_profile_count",
+    "primary_goal_pct", "negative_pct", "positive_pct", "neutral_pct",
+    "overall_dimension_mean", "winner_primary_goal_pct", "winner_delta_pts",
+    "accepted_round1_records", "rejected_round1_records",
+})
+
+
+def _require_number(value: Any, label: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise SimulationError(f"{label} must be a number.")
+
+
+def _require_report_numbers(value: Any, label: str = "report") -> None:
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            if key in _NUMERIC_KEYS and item is not None:
+                _require_number(item, f"{label}.{key}")
+            if key in {"counts", "score_counts", "shares"} and isinstance(item, Mapping):
+                for nested_key, nested in item.items():
+                    if nested is not None:
+                        _require_number(nested, f"{label}.{key}.{nested_key}")
+            _require_report_numbers(item, f"{label}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _require_report_numbers(item, f"{label}[{index}]")
+
+
+def _hashed_script_policy(html_doc: str) -> str:
+    scripts = re.findall(r"<script>(.*?)</script>", html_doc, flags=re.S)
+    if len(scripts) != 1:
+        raise SimulationError("Readout must contain exactly one executable script.")
+    digest = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode("ascii")
+    return html_doc.replace("script-src 'unsafe-inline'", f"script-src 'sha256-{digest}'", 1)
 
 
 def _safe_json_for_script(obj: Any) -> str:
@@ -130,20 +168,30 @@ def _render_stacked_svg_bar(
     )
 
 
-def _embed_asset_data_uri(asset: Mapping[str, Any]) -> str | None:
+def _embed_asset_data_uri(asset: Mapping[str, Any], run_dir: Path) -> str | None:
     raw_path = str(asset.get("path", "")).strip()
     if not raw_path:
         return None
-    p = Path(raw_path)
-    if not p.exists() or not p.is_file():
+    resolved_run = run_dir.resolve()
+    path = Path(raw_path)
+    if not path.is_absolute():
+        path = resolved_run / path
+    try:
+        path = path.resolve()
+    except OSError:
+        return None
+    if not path.is_relative_to(resolved_run) or not path.is_file():
         return None
     try:
-        with p.open("rb") as handle:
+        with path.open("rb") as handle:
             data = handle.read(MAX_ASSET_EMBED_BYTES + 1)
     except OSError:
         return None
     mime = image_media_type(data)
     if mime is None or len(data) > MAX_ASSET_EMBED_BYTES:
+        return None
+    expected = str(asset.get("content_hash") or asset.get("media_sha256") or "").strip()
+    if expected and sha256_bytes(data) != expected:
         return None
     encoded = base64.b64encode(data).decode("ascii")
     return f"data:{mime};base64,{encoded}"
@@ -252,6 +300,7 @@ def _render_executive_summary_tab(
     plan: Mapping[str, Any],
     synthesis: Mapping[str, Any] | None,
     action_colors: Mapping[str, str],
+    run_dir: Path,
 ) -> str:
     cells = results["cells"]
     vc = results.get("variant_comparison")
@@ -508,7 +557,7 @@ def _render_executive_summary_tab(
                     '<a href="#tab-attention" data-open-attention>View image and attention heatmap</a>'
                 )
                 continue
-            uri = _embed_asset_data_uri(asset)
+            uri = _embed_asset_data_uri(asset, run_dir)
             if uri:
                 img_tags.append(
                     f'<figure class="asset-figure"><img src="{_esc(uri)}" alt="{_esc(asset.get("caption") or asset["asset_id"])}">'
@@ -1170,6 +1219,8 @@ def render_simulation_html(
 
     results = read_document(results_path, RESULTS_SCHEMA_VERSION)
     plan = read_document(plan_path, PLAN_SCHEMA_VERSION)
+    _require_report_numbers(results, "results")
+    _require_report_numbers(plan, "plan")
     synthesis_path = run_dir / "synthesis.json"
     synthesis = read_json(synthesis_path) if synthesis_path.exists() else None
 
@@ -1205,7 +1256,7 @@ def render_simulation_html(
         ]
     )
 
-    summary_html = _render_executive_summary_tab(results, plan, synthesis, action_colors)
+    summary_html = _render_executive_summary_tab(results, plan, synthesis, action_colors, run_dir)
     quality_messages = [
         REACTION_QUALITY_MESSAGES[code] for code in results.get("response_quality", {}).get("warnings", [])
         if code in REACTION_QUALITY_MESSAGES
@@ -2050,6 +2101,7 @@ def render_simulation_html(
 </html>
 """
 
+    html_doc = _hashed_script_policy(html_doc)
     target = output_path or (run_dir / "simulation-readout.html")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html_doc, encoding="utf-8")

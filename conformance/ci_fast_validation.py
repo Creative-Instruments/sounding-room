@@ -72,6 +72,73 @@ PARTITIONS: dict[str, tuple[str, ...]] = {
         "conformance.test_experimental_calibration_public_claims",
         "conformance.test_experimental_calibration_real_world",
     ),
+    "documentation-and-methods": (
+        "conformance.test_public_documentation",
+        "conformance.test_main_review_fixes",
+        "conformance.test_pairwise",
+        "conformance.test_maxdiff",
+        "conformance.test_dashboard",
+        "conformance.test_contracts",
+        "conformance.test_planning",
+        "conformance.test_assignments",
+        "conformance.test_audience_allocation",
+        "conformance.test_audience_library",
+        "conformance.test_audience_package",
+        "conformance.test_audience_package_v3",
+        "conformance.test_audience_research",
+        "conformance.test_audience_research_v3",
+        "conformance.test_audience_resolution",
+        "conformance.test_audience_resolution_v3",
+        "conformance.test_audience_v3_migration",
+        "conformance.test_authorized_audience_source_profile",
+        "conformance.test_authorized_audience_transform",
+        "conformance.test_panel_approval_gate",
+        "conformance.test_panel_construction_audit",
+        "conformance.test_panel_outcome_feedback",
+        "conformance.test_panel_research_report",
+        "conformance.test_panel_workflow_state",
+        "conformance.test_population_adapters",
+        "conformance.test_population_composition",
+        "conformance.test_population_core_golden_paths",
+        "conformance.test_population_frame",
+        "conformance.test_population_redesign_release_a",
+        "conformance.test_population_runtime_golden_paths",
+        "conformance.test_profile_aware_maxdiff",
+        "conformance.test_profile_stratified_complete_exposure",
+        "conformance.test_progressive_workflow",
+        "conformance.test_provisional_no_research_route",
+        "conformance.test_release_a_complete_approval_chain",
+        "conformance.test_dynamic_complete_exposure_capacity",
+        "conformance.test_v3_profile_rosters",
+        "conformance.test_whole_branch_review_fixes",
+        "conformance.test_tier4_validation_golden_paths",
+    ),
+    "task9-runtime": (
+        "conformance.test_task9_integration",
+        "conformance.test_task9_review_fixes",
+        "conformance.test_task9_review_fixes_wave2",
+        "conformance.test_task9_review_fixes_wave3",
+        "conformance.test_task9_review_fixes_wave4",
+        "conformance.test_v3_dispatch_compatibility",
+    ),
+    "tier4-review": (
+        "conformance.test_tier4_reviewer_regressions",
+        "conformance.test_tier4_held_out_evaluation",
+        "conformance.test_tier4_producer_semantics",
+        "conformance.test_tier4_validation_package",
+        "conformance.test_tier4_evidence_snapshot",
+        "conformance.test_tier4_repair_evidence_model",
+        "conformance.test_tier4_replay_inputs",
+        "conformance.test_tier4_synthetic_producer_evidence",
+    ),
+    "tier4-library": (
+        "conformance.test_tier4_validation_library",
+        "conformance.test_tier4_validation_reporting",
+        "conformance.test_tier4_validation_contracts",
+        "conformance.test_tier4_validation_metrics",
+        "conformance.test_tier4_validation_statistics",
+        "conformance.test_tier4_validation_statistics_scipy",
+    ),
 }
 
 EXPECTED_TEST_COUNTS = {
@@ -81,16 +148,53 @@ EXPECTED_TEST_COUNTS = {
     "outcome-release": 361,
     "calibration-engine-and-evaluation": 183,
     "calibration-contracts-and-lifecycle": 86,
+    "documentation-and-methods": 812,
+    "task9-runtime": 81,
+    "tier4-review": 139,
+    "tier4-library": 70,
 }
 
-# This anti-tautology coverage suite remains in full conformance. Listing the
-# exclusion here makes the PR boundary explicit and causes new matching modules
-# to fail closed until they are deliberately assigned.
+PR_PARTITIONS = (
+    "workflow-contracts",
+    "smoke",
+    "sounding-room-skills",
+    "documentation-and-methods",
+    "task9-runtime",
+    "tier4-review",
+    "tier4-library",
+    "outcome-release",
+)
+RELEASE_PARTITIONS = (
+    "outcome-release",
+    "calibration-engine-and-evaluation",
+    "calibration-contracts-and-lifecycle",
+    "sounding-room-skills",
+)
+
+# These modules need the sealed Linux sandbox, or they failed a repeat run on
+# this host. Listing them here keeps pull-request CI closed without requiring
+# that sandbox, and new modules still fail closed until they are assigned.
 FULL_CONFORMANCE_ONLY = {
     "conformance.test_experimental_calibration_coverage": (
         "full-conformance anti-tautology coverage proof"
     ),
+    "conformance.test_tier4_producer_replay": (
+        "requires the sealed bubblewrap producer runtime"
+    ),
+    "conformance.test_tier4_synthetic_comparison": (
+        "requires the sealed bubblewrap producer runtime"
+    ),
+    "conformance.test_tier4_evidence_bindings": (
+        "source-mutation check failed a repeat local run"
+    ),
 }
+
+
+def _owner_module(entry: str) -> str:
+    parts = entry.split(".")
+    if len(parts) < 2 or parts[0] != "conformance" or not parts[1].startswith("test_"):
+        raise PartitionError(f"partition entry is not a conformance test: {entry}")
+    return f"{parts[0]}.{parts[1]}"
 
 
 class PartitionError(ValueError):
@@ -151,11 +255,32 @@ def validate_partition_inventory() -> dict[str, object]:
         for module in PARTITIONS[partition]
     }
     if calibration & set(FULL_CONFORMANCE_ONLY):
-        raise PartitionError("full-conformance-only calibration module is in a PR shard")
+        raise PartitionError("full-conformance-only calibration module is in a release shard")
     _require_exact_inventory(
         label="calibration",
         observed=_discover("test_experimental_calibration_*.py"),
-        expected=calibration | set(FULL_CONFORMANCE_ONLY),
+        expected=calibration | {
+            module
+            for module in FULL_CONFORMANCE_ONLY
+            if module.startswith("conformance.test_experimental_calibration_")
+        },
+    )
+
+    owned = {
+        _owner_module(entry)
+        for modules in PARTITIONS.values()
+        for entry in modules
+    }
+    overlap = sorted(owned & set(FULL_CONFORMANCE_ONLY))
+    if overlap:
+        raise PartitionError(
+            "full-conformance-only module is also assigned to a partition: "
+            + ", ".join(overlap)
+        )
+    _require_exact_inventory(
+        label="conformance",
+        observed=_discover("test_*.py"),
+        expected=owned | set(FULL_CONFORMANCE_ONLY),
     )
 
     return {

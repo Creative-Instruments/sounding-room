@@ -179,6 +179,10 @@ SECRET_VALUE_PATTERNS = {
     ),
 }
 PHONE_PATTERN = re.compile(r"(?<!\w)\+?\d[\d ()-]{7,}\d(?!\w)")
+FORMATTED_PHONE_PATTERN = re.compile(
+    r"(?<!\w)(?:\+\d[\d ()-]{7,}\d|\d{3}[-. ]\d{3}[-. ]\d{4}|\(\d{3}\)[-. ]?\d{3}[-. ]\d{4})(?!\w)"
+)
+SSN_PATTERN = re.compile(r"(?<!\w)\d{3}-\d{2}-\d{4}(?!\w)")
 DEVICE_PATTERN = re.compile(r"(?i)\b[0-9a-f]{32,64}\b")
 PHONE_HEADERS = frozenset({"phone", "phone_number", "contact_phone"})
 DEVICE_HEADERS = frozenset({"device_id", "cookie_id", "advertising_id"})
@@ -201,6 +205,10 @@ def value_pattern_categories(header: str, value: str) -> set[str]:
     )
     if header in PHONE_HEADERS and PHONE_PATTERN.search(value):
         categories.add("phone")
+    elif FORMATTED_PHONE_PATTERN.search(value):
+        categories.add("phone")
+    if SSN_PATTERN.search(value):
+        categories.add("ssn")
     if header in DEVICE_HEADERS and DEVICE_PATTERN.search(value):
         categories.add("device_token")
     return categories

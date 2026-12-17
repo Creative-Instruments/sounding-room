@@ -126,10 +126,12 @@ class EnvironmentTests(unittest.TestCase):
                            sum_dir=root / "model/SUM", dry_run=True)
             self.assertEqual(list(root.iterdir()), [])
             self.assertEqual(report["modules"], ["sum", "ssr", "duckdb", "excel"])
-            create, probe, clone, install = report["commands"]
+            create, probe, clone, checkout, install = report["commands"]
             self.assertEqual(create[2:4], ["-m", "venv"])
             self.assertEqual(probe[0], str(venv_python(Path(report["venv"]))))
             self.assertEqual(clone[:3], ["git", "clone", "--"])
+            self.assertEqual(checkout[:3], ["git", "-C", clone[-1]])
+            self.assertEqual(checkout[-1], "03b6eb88f35a71e9106e895014bdd8ff526d947e")
             self.assertEqual(install[:6], [probe[0], "-I", "-m", "pip", "--isolated", "install"])
             self.assertEqual(install.count("duckdb>=1.1"), 1)
             self.assertIn("torchvision", install)

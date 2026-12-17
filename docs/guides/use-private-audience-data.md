@@ -24,15 +24,15 @@ Every field is classified as an identifier, quasi-identifier, sensitive field, a
 
 ### 2. Audit before modeling
 
-The workflow checks missingness, direct identifiers, rare combinations, small cells, duplicate contribution, time windows, outcome completeness, leakage, and release rules before any modeling begins.
+The workflow checks missingness, classified direct identifiers, time windows, outcome completeness, leakage, and release rules before any modeling begins. The audit records cell-size and repeated-entity observations so a reviewer can inspect them. Those observations are review signals. They are not a guarantee that every rare category or repeated contribution is removed from the released handoff.
 
 ### 3. Build aggregate evidence
 
-Audience evidence may contain privacy-safe distributions, cross-tabs, coverage, missingness, limitations, and carefully labeled exploratory segment candidates.
+Audience evidence may contain aggregate distributions, cross-tabs, coverage, missingness, limitations, and carefully labeled exploratory segment candidates.
 
-Performance evidence may contain privacy-safe cohort outcomes, a chronological split, retrospective model results, and a narrow calibration scope.
+Performance evidence may contain aggregate cohort outcomes, a chronological split, retrospective model results, and a narrow calibration scope.
 
-Small cells are suppressed and omitted from the released handoff.
+Review the methodology report and handoff before approval. Do not treat an approved aggregate file as anonymous.
 
 ### 4. Review and approve
 
@@ -41,9 +41,8 @@ The human-readable methodology report is the approval surface. The machine-reada
 ## What never leaves the boundary
 
 - Raw rows and person-level free text.
-- Names, emails, handles, phones, addresses, account IDs, device IDs, or reversible identifiers.
-- Unsuppressed small cells.
-- Private input paths, secrets, or tokens.
+- Names, emails, handles, phones, addresses, account IDs, device IDs, or reversible identifiers that the operator classified as direct identifiers.
+- Private input paths, secrets, or tokens that the workflow is configured to keep local.
 - Synthetic rows or clusters presented as panelists.
 
 Read [Privacy and data boundaries](../reference/privacy-and-data-boundaries.md).

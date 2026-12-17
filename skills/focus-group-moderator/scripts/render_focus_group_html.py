@@ -252,6 +252,26 @@ def text(value):
     return escape(str(value), quote=True)
 
 
+_NUMERIC_KEYS = frozenset({"count", "n", "round", "percent", "words"})
+
+
+def number(value, label="value"):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a number")
+    return value
+
+
+def require_summary_numbers(value, label="summary"):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in _NUMERIC_KEYS and item is not None:
+                number(item, f"{label}.{key}")
+            require_summary_numbers(item, f"{label}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            require_summary_numbers(item, f"{label}[{index}]")
+
+
 def percentage(metric):
     value = metric["percent"]
     return "—" if value is None else f"{value:.1f}".removesuffix(".0") + "%"
@@ -530,19 +550,21 @@ def transcript_csv(summary, people, titles):
     shares = summary["speaking_time"]["participants"]
     for round_ in summary["rounds"]:
         topic = csv_cell(titles[round_["topic_id"]])
-        writer.writerow([topic, round_["round"], "Moderator", "", "", "Asked", "",
+        writer.writerow([topic, csv_cell(str(number(round_["round"], "round"))), "Moderator", "", "", "Asked", "",
                          csv_cell(round_["moderator"]), "", "", "", "", "", ""])
         for turn in round_["turns"]:
             person = people[turn["participant_id"]]
             peer = people.get(turn["responding_to"])
             share = shares[turn["participant_id"]]["word_share"]
             writer.writerow([
-                topic, round_["round"], csv_cell(person["display_name"]), csv_cell(role(person)),
+                topic, csv_cell(str(number(round_["round"], "round"))), csv_cell(person["display_name"]), csv_cell(role(person)),
                 LABELS[person["disposition"]], "Spoke" if turn["public_utterance"] else "Passed",
                 LABELS.get(turn["stance_now"], ""), csv_cell(turn["public_utterance"] or ""),
                 csv_cell(turn["private_thought"]), turn["dissonance"].capitalize(),
                 csv_cell(peer["display_name"]) if peer else "",
-                share["count"], share["n"], share["percent"],
+                csv_cell(str(number(share["count"], "count"))),
+                csv_cell(str(number(share["n"], "n"))),
+                "" if share["percent"] is None else csv_cell(str(number(share["percent"], "percent"))),
             ])
     return stream.getvalue()
 
@@ -555,6 +577,7 @@ def render(summary):
     summary = mapping(summary, "summary")
     if summary.get("schema_version") != SUMMARY_VERSION:
         raise ValueError(f"expected {SUMMARY_VERSION}")
+    require_summary_numbers(summary)
     people = {row["participant_id"]: row for row in summary["participants"]}
     titles = {row["topic_id"]: row["title"] for row in summary["discussion_guide"]}
     turns, locations = {}, {}
