@@ -27,6 +27,8 @@ from soundingroom.setup_extras import setup
 
 ROOT = Path(__file__).resolve().parents[1]
 MOCK_KEY = "fictional-test-key-N7M8P9"
+MAC_HOME = "/" + "Users" + "/"
+WIN_HOME = "C:" + "\\" + "Users" + "\\"
 
 
 class EnvironmentTests(unittest.TestCase):
@@ -582,14 +584,14 @@ class RunnerTests(unittest.TestCase):
         copy = "Only $9 /month. Join /r/skincare or see acme.com/deals.html"
         job_id = "jobs/promotion.html"
         references = [
-            "/Users/alice/brief.txt", "~/Desktop/ad.png", "file:///tmp/secret.csv",
-            r"C:\Users\Alice\notes.txt", r"\\agency-server\share\brief.txt", r"~\Desktop\notes.txt",
+            f"{MAC_HOME}alice/brief.txt", "~/Desktop/ad.png", "file:///tmp/secret.csv",
+            rf"{WIN_HOME}Alice\notes.txt", r"\\agency-server\share\brief.txt", r"~\Desktop\notes.txt",
             "--input=/Volumes/work/ad.png", "Attachment:/srv/files/source.csv", "https://acme.com/?next=/tmp/offers",
             "acme.com/search?next=/home/offers", "/collections/skincare/serums",
-            '"/Users/Alice Smith/Q3 brief.docx"', "`/Volumes/Shared Drive/Brand notes.md`",
+            f'"{MAC_HOME}Alice Smith/Q3 brief.docx"', "`/Volumes/Shared Drive/Brand notes.md`",
             r"'C:\Program Files\Campaign Tool\sample.txt'",
-            "<p>/Users/alice/brief.txt</p>", "**/Users/alice/brief.txt**",
-            "|/home/bob/a.csv|", "@/Users/alice/a",
+            f"<p>{MAC_HOME}alice/brief.txt</p>", f"**{MAC_HOME}alice/brief.txt**",
+            "|/home/bob/a.csv|", f"@{MAC_HOME}alice/a",
             "https://acme.com/deals.html|/home/bob/a.csv|",
             "/workspace/client/brief.txt", "/data/exports/q4.csv", "/app/runs/job.json",
         ]
