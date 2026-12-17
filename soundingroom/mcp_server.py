@@ -28,7 +28,7 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(PACKAGE_ROOT))
 
-from soundingroom.registry import registered_scripts
+from soundingroom.registry import BUNDLE_ROOT, inside_directory, registered_scripts, resolve_repo_root
 
 MAX_FRAME = 8 * 1024 * 1024
 MAX_HEADER_LINE = 8192
@@ -335,19 +335,6 @@ def dump_json(value):
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
 
 
-def inside_directory(path, root):
-    if path.is_relative_to(root):
-        return True
-    # Filesystems can accept alternate case or Unicode spellings for the same directory.
-    for ancestor in (path, *path.parents):
-        try:
-            if ancestor.samefile(root):
-                return True
-        except (FileNotFoundError, NotADirectoryError):
-            continue
-    return False
-
-
 def capture_script(command, *, cwd, env, timeout, redactor):
     """Drain both streams while retaining only a bounded prefix from each."""
     buffers = [bytearray(), bytearray()]
@@ -477,7 +464,7 @@ class Server:
         path = ((base or self.cwd) / path).resolve()
         if not self.in_workspace(path):
             raise InvalidParams("Path resolves outside the allowed workspace roots.")
-        if write and any(inside_directory(path, root) for root in (self.repo, PACKAGE_ROOT)):
+        if write and any(inside_directory(path, root) for root in (self.repo, BUNDLE_ROOT, PACKAGE_ROOT)):
             raise InvalidParams("Output cannot target the SoundingRoom plugin root.")
         if write and any(inside_directory(path, root) for root in self.model_paths.values()):
             raise InvalidParams("Output cannot target a server-configured model or SUM checkout.")
@@ -901,8 +888,8 @@ def main(argv=None) -> int:
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--workspace-root", type=Path, action="append", default=[],
                         help="Allowed workspace directory. Repeat to allow additional roots.")
-    parser.add_argument("--repo-root", type=Path, default=os.environ.get("SOUNDINGROOM_ROOT") or PACKAGE_ROOT,
-                        help="SoundingRoom plugin directory. Defaults to SOUNDINGROOM_ROOT or the checkout.")
+    parser.add_argument("--repo-root", type=Path,
+                        help="SoundingRoom plugin directory. Defaults to SOUNDINGROOM_ROOT, the checkout, or the wheel.")
     parser.add_argument("--allow-network-llm", action="store_true", help="Opt in to the isolated API worker tool.")
     parser.add_argument("--list-tools", action="store_true", help="Print the available tools and exit.")
     parser.add_argument("--version", action="store_true", help="Print the server version and exit.")
@@ -911,9 +898,8 @@ def main(argv=None) -> int:
         print(f"{SERVER_NAME} {VERSION}")
         return 0
     try:
-        repo, *roots = [directory.expanduser().resolve() for directory in [args.repo_root, *args.workspace_root]]
-        if not (repo / "skills").is_dir():
-            raise InvalidParams("--repo-root must contain a skills/ directory.")
+        repo = resolve_repo_root(args.repo_root)
+        roots = [directory.expanduser().resolve() for directory in args.workspace_root]
         if not all(root.is_dir() for root in roots):
             raise InvalidParams("Each --workspace-root must be an existing directory.")
         server = Server(repo, roots, args.allow_network_llm)

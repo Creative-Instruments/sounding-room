@@ -21,5 +21,48 @@ concordia = ["gdm-concordia>=2.4,<3.0"]
 excel = ["openpyxl>=3.1"]
 all = ["duckdb>=1.1", "numpy>=1.26", "sentence-transformers>=3.0", "gdm-concordia>=2.4,<3.0", "openpyxl>=3.1"]
 
-[tool.setuptools.packages.find]
-include = ["soundingroom*"]
+[tool.setuptools]
+packages = ["soundingroom", "soundingroom._bundle"]
+package-dir = {"soundingroom._bundle" = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+# Map the assets into the wheel at build time without staging files in soundingroom/.
+# Outcome preparation verifies the complete sealed release inventory.
+"soundingroom._bundle" = [
+    "skills/**/*.b85",
+    "skills/**/*.css",
+    "skills/**/*.html",
+    "skills/**/*.js",
+    "skills/**/*.json",
+    "skills/**/*.md",
+    "skills/**/*.mjs",
+    "skills/**/*.png",
+    "skills/**/*.py",
+    "skills/**/*.txt",
+    "skills/**/*.woff2",
+    "skills/**/*.yaml",
+    "agents/*.md",
+    ".agents/plugins/*.json",
+    ".claude-plugin/*.json",
+    ".codex-plugin/*.json",
+    ".github/actions/*/*.yml",
+    ".github/scripts/*.py",
+    ".github/workflows/*.yml",
+    ".gitignore",
+    "conformance/**/*.csv",
+    "conformance/**/*.json",
+    "conformance/**/*.jsonl",
+    "conformance/**/*.py",
+    "conformance/**/*.svg",
+    "docs/**/*.json",
+    "docs/**/*.md",
+    "docs/**/*.png",
+    "soundingroom/*.py",
+    "gemini-extension.json",
+    "pyproject.toml",
+    "CONTRIBUTING.md",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+]

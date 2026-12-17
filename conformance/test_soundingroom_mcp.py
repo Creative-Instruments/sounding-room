@@ -1,8 +1,10 @@
 """Pipe-level conformance for the standalone SoundingRoom MCP server."""
 
+from importlib.metadata import PackageNotFoundError, version
 import json
 import os
 from pathlib import Path
+from shutil import copy2, copytree, ignore_patterns
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -260,6 +262,12 @@ class MCPConformance(unittest.TestCase):
         self.assertIn(b"must contain a skills/ directory", redirected.stderr)
         [ping] = self.exchange(request("ping"), cwd=ROOT, entry=UNIFIED_ENTRY)
         self.assertEqual(ping["result"], {})
+
+    def test_explicit_repo_root_takes_precedence_over_environment(self):
+        result = self.process(options=("--repo-root", str(ROOT), "--list-tools"),
+                              env={**self.env, "SOUNDINGROOM_ROOT": str(self.outside)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(json.loads(result.stdout)), 19)
 
     def test_doctor_and_skill_registry(self):
         fake_key = "fictional-mcp-doctor-token-125"
@@ -531,6 +539,113 @@ class MCPConformance(unittest.TestCase):
         self.assertTrue(call["result"]["isError"])
         self.assertIn("1-second timeout", call["result"]["structuredContent"]["error"])
         self.assertEqual(ping["result"], {})
+
+
+class WheelConformance(unittest.TestCase):
+    def test_noneditable_wheel_cli_installer_and_mcp(self):
+        try:
+            setuptools_major = int(version("setuptools").split(".")[0])
+            version("wheel")
+            version("pip")
+        except PackageNotFoundError:
+            self.skipTest("Wheel build requires pip, setuptools>=77, and wheel in the test environment.")
+        if setuptools_major < 77:
+            self.skipTest("Wheel build requires setuptools>=77 in the test environment.")
+
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        checkout = root / "checkout"
+        checkout.mkdir()
+        for name in ("skills", "agents", ".agents", ".claude-plugin", ".codex-plugin", ".github",
+                     "soundingroom", "conformance", "docs"):
+            copytree(ROOT / name, checkout / name, ignore=ignore_patterns("__pycache__", ".DS_Store"))
+        files = ("pyproject.toml", "gemini-extension.json", "LICENSE", "NOTICE",
+                 ".gitignore", "README.md", "CONTRIBUTING.md")
+        for relative in files:
+            destination = checkout / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            copy2(ROOT / relative, destination)
+
+        env = {key: value for key, value in os.environ.items()
+               if key not in ("SOUNDINGROOM_ROOT", "PYTHONPATH", "PYTHONHOME", *KEY_NAMES)}
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        workspace = root / "workspace"
+        workspace.mkdir()
+
+        def run(command, *, cwd=workspace, payload=None, extra_env=None):
+            result = subprocess.run(command, cwd=cwd, env=env | (extra_env or {}), input=payload,
+                                    capture_output=True, timeout=120, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+            return result.stdout
+
+        # The integration branch generates the official manifest after versioning.
+        # Seal this isolated fixture so the wheel test covers audited outcome workflows.
+        outcomes = checkout / "skills/real-world-outcome-data-prep"
+        run([sys.executable, str(outcomes / "scripts/generate-runtime-release-manifest.py"),
+             "--plugin-root", str(checkout), "--output", str(outcomes / "references/runtime-release-manifest.json")])
+        wheel_dir = root / "wheel"
+        run([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps",
+             "--wheel-dir", str(wheel_dir), "."], cwd=checkout)
+        self.assertFalse((checkout / "soundingroom/_bundle").exists())
+        [wheel] = wheel_dir.glob("*.whl")
+        venv = root / "venv"
+        run([sys.executable, "-m", "venv", str(venv)])
+        bin_dir = venv / ("Scripts" if os.name == "nt" else "bin")
+        extension = ".exe" if os.name == "nt" else ""
+        python, cli, mcp = [str(bin_dir / (name + extension))
+                            for name in ("python", "soundingroom", "soundingroom-mcp")]
+        run([python, "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)])
+        bundle = Path(run([python, "-I", "-c",
+                           "from soundingroom.registry import resolve_repo_root; print(resolve_repo_root())"])
+                      .decode().strip())
+        self.assertTrue(bundle.is_relative_to(venv))
+        identity = "conformance/ci_fast_validation.py"
+        verified = run([python, str(bundle / identity), "verify-release-identity"])
+        self.assertEqual(verified, run([sys.executable, str(checkout / identity), "verify-release-identity"]))
+        for name in ("skills", "agents", ".claude-plugin", ".codex-plugin"):
+            expected = {path.relative_to(checkout) for path in (checkout / name).rglob("*") if path.is_file()}
+            bundled = {path.relative_to(bundle) for path in (bundle / name).rglob("*")
+                       if path.is_file() and path.suffix != ".pyc"}
+            self.assertEqual(expected, bundled)
+        for relative in files[1:]:
+            self.assertEqual((bundle / relative).read_bytes(), (checkout / relative).read_bytes())
+
+        doctor = json.loads(run([cli, "doctor", "--json"]))
+        self.assertTrue(doctor["ready"])
+        self.assertEqual(doctor["core"]["missing"], [])
+        skills = json.loads(run([cli, "skills", "--json"]))
+        self.assertEqual({skill["slug"] for skill in skills}, SKILLS)
+
+        run([cli, "install", "--target", "claude", "--scope", "project", "--project-dir", str(workspace)])
+        installed = workspace / ".claude"
+        self.assertEqual({path.name for path in (installed / "skills").iterdir()}, SKILLS)
+        self.assertEqual((installed / "agents/soundingroom-agent.md").read_bytes(),
+                         (bundle / "agents/soundingroom-agent.md").read_bytes())
+        self.assertEqual(len(json.loads(run([mcp, "--list-tools"]))), 19)
+        [guide] = decode_frames(run([mcp, "--workspace-root", str(workspace)],
+                                    payload=encode(request("resources/read", {"uri": mcp_server.DEPLOYMENT_URI}))),
+                                framed=False)
+        self.assertEqual(guide["result"]["contents"][0]["text"],
+                         (bundle / "docs/guides/agency-platform-deployment.md").read_text(encoding="utf-8"))
+
+        transcript = workspace / "transcript.txt"
+        transcript.touch()
+        override = root / "override"
+        (override / "skills").mkdir(parents=True)
+        for output, flags, expected in (
+            (bundle / "artifact.json", [], "plugin root"),
+            (bundle / "artifact.json", ["--repo-root", str(override)], "plugin root"),
+            (override / "artifact.json", ["--repo-root", str(override)], "plugin root"),
+            (root / "artifact.json", [], "outside"),
+        ):
+            with self.subTest(output=output, flags=flags):
+                boundary = root if expected == "plugin root" else workspace
+                call = request("tools/call", {"name": "soundingroom_scrub_transcript",
+                                               "arguments": {"input": str(transcript), "output": str(output)}})
+                [reply] = decode_frames(run([mcp, "--workspace-root", str(boundary), *flags],
+                                              payload=encode(call)), framed=False)
+                self.assertTrue(reply["result"]["isError"])
+                self.assertIn(expected, reply["result"]["structuredContent"]["error"])
+                self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":

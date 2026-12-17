@@ -10,6 +10,7 @@ import sys
 
 from soundingroom import __version__
 from soundingroom.doctor import diagnose, format_report
+from soundingroom.install import TARGETS, format_install, install
 from soundingroom.registry import GROUPS, Skill, list_skills, plugin_root
 from soundingroom.runner import PROVIDERS, RunnerError, run_workers
 from soundingroom.setup_extras import DEFAULT_VENV, DEFAULT_SUM_DIR, format_setup, setup
@@ -119,6 +120,17 @@ def main(argv: list[str] | None = None) -> int:
     setup_parser.add_argument("--sum-dir", type=Path, default=DEFAULT_SUM_DIR)
     setup_parser.add_argument("--dry-run", action="store_true")
     setup_parser.add_argument("--json", action="store_true")
+    install_parser = commands.add_parser("install", help="Install SoundingRoom skills and MCP configuration.",
+                                         allow_abbrev=False)
+    install_parser.add_argument("--target", choices=TARGETS, default="all",
+                                help="AI client to install into (default: all coding clients).")
+    install_parser.add_argument("--scope", choices=("project", "user"), default="project",
+                                help="Install into the project or your home directory (default: project).")
+    install_parser.add_argument("--project-dir", type=Path, help="Project directory (default: current directory).")
+    install_parser.add_argument("--workspace-root", type=Path, help="Confine MCP to this existing workspace.")
+    install_parser.add_argument("--force", action="store_true", help="Overwrite conflicting skill and agent files.")
+    install_parser.add_argument("--dry-run", action="store_true", help="Preview every destination without writing.")
+    install_parser.add_argument("--json", action="store_true")
     commands.add_parser("skills", help="List SoundingRoom skills.").add_argument("--json", action="store_true")
     commands.add_parser("run-workers", help="Run isolated jobs with your provider API key.")
     commands.add_parser("mcp", help="Start the SoundingRoom MCP server.")
@@ -143,6 +155,11 @@ def main(argv: list[str] | None = None) -> int:
             report = setup(args.modules, venv=args.venv, sum_dir=args.sum_dir, dry_run=args.dry_run)
             _print(report, format_setup(report), as_json=args.json)
             return 0 if report["dry_run"] or report["ready"] else 1
+        if args.command == "install":
+            report = install(target=args.target, scope=args.scope, project_dir=args.project_dir,
+                             workspace_root=args.workspace_root, force=args.force, dry_run=args.dry_run)
+            _print(report, format_install(report), as_json=args.json)
+            return 0
         skills = list_skills(plugin_root())
         _print(skills, "\n".join(f"{skill['name']}\n  {skill['description']}" for skill in skills), as_json=args.json)
         return 0

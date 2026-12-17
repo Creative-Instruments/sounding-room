@@ -20,6 +20,7 @@ from urllib.error import HTTPError
 from soundingroom import __version__
 from soundingroom.cli import main
 from soundingroom.doctor import API_KEYS, _probe_modules, diagnose, format_report, venv_python
+from soundingroom.install import AGENT, SKILL_DESTINATIONS
 from soundingroom.registry import GROUPS, SKILLS, list_skills, plugin_root
 from soundingroom.runner import RunnerError, _NoRedirects, run_workers
 from soundingroom.setup_extras import setup
@@ -61,7 +62,7 @@ class EnvironmentTests(unittest.TestCase):
     @patch("soundingroom.doctor._probe_modules", return_value={})
     def test_root_override_and_incomplete_environment(self, _probe):
         with TemporaryDirectory() as directory, patch.dict(os.environ, {"SOUNDINGROOM_ROOT": directory}):
-            with self.assertRaisesRegex(ValueError, "directory with skills"):
+            with self.assertRaisesRegex(ValueError, "must contain a skills/ directory"):
                 plugin_root()
             root = Path(directory).resolve()
             (root / "skills").mkdir()
@@ -297,6 +298,146 @@ def request_job(request, provider):
     message, = messages
     assert message["role"] == "user"
     return json.loads(message["content"])
+
+
+class InstallTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.project = self.root / "project"
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.enterContext(patch.dict(os.environ, {"HOME": str(self.home), "USERPROFILE": str(self.home),
+                                                 "SOUNDINGROOM_ROOT": str(ROOT)}))
+
+    def run_install(self, *options, expected=0):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = main(["install", "--json", *map(str, options)])
+        self.assertEqual(code, expected, stdout.getvalue() + stderr.getvalue())
+        return json.loads(stdout.getvalue())
+
+    def assert_skills(self, base, target):
+        installed = base / SKILL_DESTINATIONS[target]
+        self.assertEqual({path.name for path in installed.iterdir()}, {skill.slug for skill in SKILLS})
+        for skill in SKILLS:
+            path = Path(skill.slug, "SKILL.md")
+            self.assertEqual((installed / path).read_bytes(), (ROOT / "skills" / path).read_bytes())
+
+    def test_default_dry_run_lists_exact_files_without_writes(self):
+        report = self.run_install("--project-dir", self.project, "--dry-run")
+        self.assertEqual(report["targets"], ["claude", "codex", "gemini", "cursor"])
+        self.assertTrue(report["dry_run"])
+        self.assertEqual(list(self.root.iterdir()), [self.home])
+        self.assertEqual(list(self.home.iterdir()), [])
+        applied = self.run_install("--project-dir", self.project)
+        self.assertEqual(report["files"], applied["files"])
+        self.assertEqual(report["mcp"], applied["mcp"])
+        self.assertEqual(set(map(Path, report["files"])),
+                         {path for path in self.project.rglob("*") if path.is_file()})
+
+    def test_claude_project_install_copies_skills_and_agent(self):
+        self.run_install("--target", "claude", "--scope", "project", "--project-dir", self.project)
+        self.assert_skills(self.project, "claude")
+        self.assertEqual((self.project / ".claude" / AGENT).read_bytes(), (ROOT / AGENT).read_bytes())
+
+    def test_cursor_merge_keeps_other_servers_and_launches_offline(self):
+        config = self.project / ".cursor/mcp.json"
+        config.parent.mkdir(parents=True)
+        original = {"setting": True, "mcpServers": {"other": {"command": "other"},
+                                                   "soundingroom": {"args": ["--allow-network-llm"]}}}
+        config.write_text(json.dumps(original), encoding="utf-8")
+        report = self.run_install("--target", "cursor", "--project-dir", self.project)
+        self.assert_skills(self.project, "cursor")
+        updated = json.loads(config.read_bytes())
+        self.assertEqual(updated["setting"], original["setting"])
+        self.assertEqual(updated["mcpServers"]["other"], original["mcpServers"]["other"])
+        entry = updated["mcpServers"]["soundingroom"]
+        self.assertEqual(report["mcp"][str(config)], {"mcpServers": {"soundingroom": entry}})
+        self.assertNotIn("--allow-network-llm", entry["args"])
+        self.assertEqual(entry["args"][-2:], ["--workspace-root", str(self.project)])
+        process = subprocess.run([entry["command"], *entry["args"], "--list-tools"], cwd=self.home,
+                                 env={**os.environ, "SOUNDINGROOM_ALLOW_API_RUNNER": "1"},
+                                 check=True, capture_output=True, timeout=30)
+        self.assertEqual(len(json.loads(process.stdout)), 19)
+
+    def test_malformed_config_leaves_all_targets_untouched_even_with_force(self):
+        config = self.project / ".cursor/mcp.json"
+        config.parent.mkdir(parents=True)
+        for raw in (b"{bad", b"[]", b'{"mcpServers": []}', b'{"mcpServers": {}, "mcpServers": {}}'):
+            with self.subTest(raw=raw):
+                config.write_bytes(raw)
+                result = self.run_install("--project-dir", self.project, "--force", expected=1)
+                self.assertIn("Malformed MCP configuration", result["error"])
+                self.assertEqual(config.read_bytes(), raw)
+                self.assertEqual(set(self.project.rglob("*")), {config.parent, config})
+
+    def test_codex_and_gemini_project_and_user_scopes(self):
+        for target in ("codex", "gemini"):
+            with self.subTest(target=target):
+                self.run_install("--target", target, "--project-dir", self.project)
+                self.assert_skills(self.project, target)
+                self.run_install("--target", target, "--scope", "user")
+                self.assert_skills(self.home, target)
+
+    def test_desktop_preview_and_merge_with_explicit_or_current_workspace(self):
+        self.project.mkdir()
+        self.enterContext(patch("soundingroom.install.sys.platform", "darwin"))
+        self.enterContext(patch("soundingroom.install.Path.cwd", return_value=self.root))
+        config = self.home / "Library/Application Support/Claude/claude_desktop_config.json"
+        report = self.run_install("--target", "claude-desktop", "--dry-run")
+        self.assertEqual(report["files"], [str(config)])
+        entry = report["mcp"][str(config)]["mcpServers"]["soundingroom"]
+        self.assertEqual(entry["args"][-2:], ["--workspace-root", str(self.root)])
+        self.assertEqual(list(self.home.iterdir()), [])
+        config.parent.mkdir(parents=True)
+        original = {"mcpServers": {"local": {"command": "local"}}}
+        config.write_text(json.dumps(original), encoding="utf-8")
+        self.run_install("--target", "claude-desktop", "--workspace-root", self.project)
+        updated = json.loads(config.read_bytes())
+        self.assertEqual(updated["mcpServers"]["local"], original["mcpServers"]["local"])
+        entry = updated["mcpServers"]["soundingroom"]
+        self.assertEqual(entry["args"][-2:], ["--workspace-root", str(self.project)])
+        self.assertNotIn("--allow-network-llm", entry["args"])
+
+    def test_conflicting_skill_requires_force_and_unrelated_data_stays(self):
+        directory = self.project / ".agents/skills/ask-the-panel"
+        directory.mkdir(parents=True)
+        unrelated = directory / "local-notes.md"
+        unrelated.write_text("My notes", encoding="utf-8")
+        metadata = directory / "SKILL.md"
+        metadata.write_text("---\nname: custom\n---\n", encoding="utf-8")
+        sibling = directory.parent / "another-skill"
+        sibling.mkdir()
+        for preview in ((), ("--dry-run",)):
+            result = self.run_install("--target", "codex", "--project-dir", self.project, *preview, expected=1)
+            self.assertIn("Use --force", result["error"])
+            self.assertEqual(set(directory.parent.iterdir()), {sibling, directory})
+            self.assertIn("name: custom", metadata.read_text(encoding="utf-8"))
+        self.run_install("--target", "codex", "--project-dir", self.project, "--force")
+        self.assertEqual(unrelated.read_text(encoding="utf-8"), "My notes")
+        self.assertTrue(sibling.is_dir())
+        metadata.write_text("---\nname: ask-the-panel\n---\nOlder version\n", encoding="utf-8")
+        self.run_install("--target", "codex", "--project-dir", self.project)
+        self.assertEqual(metadata.read_bytes(), (ROOT / "skills/ask-the-panel/SKILL.md").read_bytes())
+
+    def test_source_directory_traversal_and_nul_are_refused(self):
+        for option, value in (("--project-dir", ROOT), ("--project-dir", ROOT / "skills"),
+                              ("--project-dir", self.project / "../escape"), ("--project-dir", "bad\0path"),
+                              ("--workspace-root", self.home / "../escape"), ("--workspace-root", "bad\0path")):
+            with self.subTest(option=option, value=value):
+                self.run_install("--target", "claude", option, value, expected=1)
+                self.assertFalse(self.project.exists())
+
+    def test_directory_and_config_symlinks_are_refused_even_with_force(self):
+        self.project.mkdir()
+        (self.project / ".claude").symlink_to(self.home, target_is_directory=True)
+        self.run_install("--target", "claude", "--project-dir", self.project, "--force", expected=1)
+        self.assertEqual(list(self.home.iterdir()), [])
+        (self.project / ".cursor").mkdir()
+        (self.project / ".cursor/mcp.json").symlink_to(self.home / "missing.json")
+        self.run_install("--target", "cursor", "--project-dir", self.project, "--force", expected=1)
+        self.assertFalse((self.project / ".cursor/skills").exists())
+        self.assertEqual(list(self.home.iterdir()), [])
 
 
 class RunnerTests(unittest.TestCase):

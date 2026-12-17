@@ -118,16 +118,42 @@ def registered_scripts() -> tuple[Path, ...]:
     return tuple(dict.fromkeys(skill.script(action) for skill in SKILLS for action in skill.commands))
 
 
-def plugin_root() -> Path:
-    """Locate source assets adjacent to the package or at an explicit override."""
-    override = os.environ.get("SOUNDINGROOM_ROOT")
-    root = Path(override).expanduser().resolve() if override else Path(__file__).resolve().parents[1]
-    if not (root / "skills").is_dir():
-        raise ValueError("SoundingRoom assets were not found. Set SOUNDINGROOM_ROOT to a directory with skills/.")
-    return root
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+BUNDLE_ROOT = Path(__file__).resolve().parent / "_bundle"
 
 
-def _frontmatter(path: Path) -> dict[str, str]:
+def resolve_repo_root(explicit: Path | None = None) -> Path:
+    """Locate the runtime in an override, a checkout, or the installed wheel."""
+    override = explicit if explicit is not None else os.environ.get("SOUNDINGROOM_ROOT")
+    if override:
+        root = Path(override).expanduser().resolve()
+        if not (root / "skills").is_dir():
+            option = "--repo-root" if explicit is not None else "SOUNDINGROOM_ROOT"
+            raise ValueError(f"{option} must contain a skills/ directory.")
+        return root
+    for root in (SOURCE_ROOT, BUNDLE_ROOT):
+        if (root / "skills").is_dir():
+            return root
+    raise ValueError("SoundingRoom assets were not found. Set SOUNDINGROOM_ROOT to a directory with skills/.")
+
+
+plugin_root = resolve_repo_root
+
+
+def inside_directory(path: Path, root: Path) -> bool:
+    if path.is_relative_to(root):
+        return True
+    # Filesystems can accept alternate case or Unicode spellings for the same directory.
+    for ancestor in (path, *path.parents):
+        try:
+            if ancestor.samefile(root):
+                return True
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+    return False
+
+
+def skill_frontmatter(path: Path, fields: tuple[str, ...] = ("name", "description")) -> dict[str, str]:
     """Read scalar metadata in the shipped SKILL.md format without a YAML dependency."""
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
@@ -135,7 +161,7 @@ def _frontmatter(path: Path) -> dict[str, str]:
     values = {}
     for line in lines[1:lines.index("---", 1)]:
         key, _, value = line.partition(":")
-        if key in {"name", "description"}:
+        if key in fields:
             value = value.strip()
             if value.startswith('"') and value.endswith('"'):
                 value = json.loads(value)
@@ -143,8 +169,8 @@ def _frontmatter(path: Path) -> dict[str, str]:
                 value = value[1:-1].replace("''", "'")
             if value:
                 values[key] = value
-    if values.keys() != {"name", "description"}:
-        raise ValueError(f"Missing name or description in {path.parent.name}/SKILL.md.")
+    if values.keys() != set(fields):
+        raise ValueError(f"Missing required frontmatter fields in {path.parent.name}/SKILL.md.")
     return values
 
 
@@ -152,7 +178,7 @@ def list_skills(root: Path) -> list[dict[str, object]]:
     return [
         {
             "slug": skill.slug,
-            **_frontmatter(root / "skills" / skill.slug / "SKILL.md"),
+            **skill_frontmatter(root / "skills" / skill.slug / "SKILL.md"),
             "group": skill.group,
             "subcommands": {action: skill.script(action).as_posix() for action in skill.commands},
         }
