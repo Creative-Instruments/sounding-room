@@ -324,7 +324,7 @@ def prepare_bundle(input_path, *, redact_names=True, scrub_pii=True, already_ano
         "review_required": True,
         "provenance": {
             "source_format": input_path.suffix.lower().lstrip("."),
-            "scrubbed_artifact_sha256": hashlib.sha256(canonical_transcript).hexdigest(),
+            "scrubbed_transcript_sha256": hashlib.sha256(canonical_transcript).hexdigest(),
             "input_already_anonymized": already_anonymized,
             "pii_scrub_applied": scrub_pii,
             "speaker_labels_redacted": redact_names,
@@ -425,7 +425,7 @@ def main(argv=None):
             args.input, redact_names=args.redact_speaker_names,
             scrub_pii=not args.disable_pii_scrub, already_anonymized=args.already_anonymized,
         )
-        # Publish a complete owner-only artifact without replacing an existing file.
+        # Publish a complete owner-only file without replacing an existing file.
         output = json.dumps(bundle, ensure_ascii=False, indent=2) + "\n"
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=args.output.parent, prefix=".voicebank-",

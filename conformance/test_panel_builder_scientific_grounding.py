@@ -98,8 +98,8 @@ class VoicebankTest(LocalCompanionTest):
         self.assertNotIn("absolutely", raw)
         self.assertFalse(output.stat().st_mode & 0o077)
         self.assertEqual(
-            bundle["provenance"]["scrubbed_artifact_sha256"],
-            voice.prepare_bundle(source)["provenance"]["scrubbed_artifact_sha256"],
+            bundle["provenance"]["scrubbed_transcript_sha256"],
+            voice.prepare_bundle(source)["provenance"]["scrubbed_transcript_sha256"],
         )
 
     def test_plain_text_and_structured_formats(self):
@@ -118,8 +118,8 @@ class VoicebankTest(LocalCompanionTest):
                 self.assertEqual(bundle["redaction_counts"]["speaker_label"], 1)
                 self.assertIn("thin_quote_pool", bundle["warnings"])
         self.assertEqual(
-            voice.prepare_bundle(source)["provenance"]["scrubbed_artifact_sha256"],
-            voice.prepare_bundle(jsonl_input)["provenance"]["scrubbed_artifact_sha256"],
+            voice.prepare_bundle(source)["provenance"]["scrubbed_transcript_sha256"],
+            voice.prepare_bundle(jsonl_input)["provenance"]["scrubbed_transcript_sha256"],
         )
 
     def test_inventory_uses_verbatim_rows_and_ignores_untrusted_metadata(self):
