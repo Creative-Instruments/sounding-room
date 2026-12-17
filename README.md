@@ -131,7 +131,7 @@ gemini extensions install https://github.com/Creative-Instruments/sounding-room
 
 ## The science behind SoundingRoom
 
-SoundingRoom records reactions from separate audience profiles so you can trace disagreements to the people being modeled, the material they saw, and the situation they were given. Repeating a small roster of grounded profiles shows how much model responses vary across runs. Each repeat uses the same profile, so it adds no independent survey respondents.
+SoundingRoom builds research-backed synthetic audience panels and uses structured simulation methods — from interview-grounded personas and visual attention models to multi-agent social rehearsal and choice-modeling rankings — to model how different segments of your market will react before you go live. Each technique below addresses a known failure mode of ordinary AI prompting (generic personas, politeness bias, groupthink, and inconsistent scoring):
 
 - **Built-in · Independent reactions and blind comparisons.** Each panelist starts in a fresh context with its assigned material. In blind comparisons, the panelist sees neither version labels nor other panelists’ answers. [Workflow and comparison methods](docs/how-it-works.md)
 - **Built-in · Personas grounded in interviews.** Stanford’s Generative Agents research found that rich interviews improved simulations of survey answers and reduced distortions associated with demographic prompts. SoundingRoom’s optional Verbatim Voicebanks use excerpts from permissioned transcripts, scrubbed locally for identifying details and reviewed before reuse. A buyer’s own language, competing priorities, and private constraints give the persona concrete reasons to hesitate or act. [Park et al. paper](https://arxiv.org/abs/2411.10109v4) · [Stanford research code](https://github.com/StanfordHCI/genagents)
@@ -149,6 +149,8 @@ SoundingRoom records reactions from separate audience profiles so you can trace 
 - **Optional local add-on · Preregistration and chronological holdouts.** In eligible paid-ad studies, Real-World Outcome Data Prep freezes the panel ranking and campaign plan before launch and imports aggregate outcomes afterward. Separate validation compares the frozen ranking with eligible results. After repeated misses, a proposed persona change must be tested on a fresh held-out campaign before it can be approved. [Calibration and real-world validation](docs/concepts/calibration-and-real-world-validation.md)
 
 Use simulated results as directional decision support for what to revise and validate with real people. Statistical polling and forecasts of clicks, click-through rates (CTR), conversions, or revenue require separate real-world evidence. [Synthetic evidence and validity](docs/concepts/synthetic-evidence-and-validity.md)
+
+To install any optional local add-on (`sum`, `ssr`, `duckdb`, `concordia`, or `excel`), run `soundingroom setup --with <modules>` — see the [agency platform deployment guide](docs/guides/agency-platform-deployment.md) for setup details and external model weight / dataset downloads.
 
 ## Improve a panel from real campaign results
 
