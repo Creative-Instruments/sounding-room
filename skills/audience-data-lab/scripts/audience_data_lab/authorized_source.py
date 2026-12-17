@@ -12,6 +12,7 @@ import io
 import json
 from pathlib import Path
 import re
+import stat as stat_module
 import unicodedata
 from typing import Any, Iterable, Mapping, Sequence
 import zipfile
@@ -274,23 +275,32 @@ def profile_authorized_bundle(
 def _normalize_sources(input_paths: Sequence[Path]) -> list[dict[str, object]]:
     sources: list[dict[str, object]] = []
     display_names: set[str] = set()
+    total_bytes = 0
     for original in input_paths:
         path = Path(original)
         display_name = unicodedata.normalize("NFC", path.name).replace("\\", "/")
         try:
-            path.stat()
-            if not path.is_file():
-                raise ContractError(f"authorized input must be a regular file: {display_name}")
-            data = path.read_bytes()
-        except ContractError:
-            raise
+            info = path.stat()
         except OSError as exc:
             raise ContractError(
                 f"could not inspect authorized input '{display_name}': {io_error_reason(exc)}"
-            ) from exc
+            ) from None
+        if not stat_module.S_ISREG(info.st_mode):
+            raise ContractError(f"authorized input must be a regular file: {display_name}")
         if display_name in display_names:
             raise ContractError(f"normalized display-name collision: {display_name}")
         display_names.add(display_name)
+        if total_bytes + info.st_size > MAX_BUNDLE_BYTES:
+            raise ContractError("authorized source bundle must not exceed 250 MiB")
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise ContractError(
+                f"could not inspect authorized input '{display_name}': {io_error_reason(exc)}"
+            ) from None
+        if total_bytes + len(data) > MAX_BUNDLE_BYTES:
+            raise ContractError("authorized source bundle must not exceed 250 MiB")
+        total_bytes += len(data)
         sources.append({
             "path": path,
             "display_name": display_name,

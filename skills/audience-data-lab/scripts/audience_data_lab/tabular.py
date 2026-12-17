@@ -26,7 +26,7 @@ def load_rows_and_digest(path_value: str | Path) -> tuple[list[str], list[dict[s
         raise ContractError(
             "could not read private tabular input as "
             f"{suffix or 'an unknown format'}: {io_error_reason(exc)}"
-        ) from exc
+        ) from None
     return (*_parse_rows(data, suffix), sha256_bytes(data))
 
 
