@@ -7,9 +7,28 @@
 | MCP server (`soundingroom mcp` or `soundingroom-mcp`) | An MCP host needs deterministic tools and read-only skill and guide resources. Launch over stdio with `--workspace-root /path/to/agency-runs`. Use `--list-tools` or MCP `tools/list` to inspect the 19 default tools. |
 | Headless BYO-API runner (`soundingroom run-workers`) | A backend needs to send approved, scoped text jobs to Anthropic, OpenAI, or Gemini with its own API credentials. The CLI accepts `--allow-network-llm` or `SOUNDINGROOM_ALLOW_API_RUNNER=1`. The MCP server requires both to expose the 20th tool, `soundingroom_run_isolated_workers`. |
 
+## Install the standalone CLI and configure a host
+
+The wheel includes the skills and runtime resources. Run the CLI on demand without a local checkout.
+
+```bash
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git soundingroom doctor
+```
+
+For regular use, install into your active Python environment. Preview the host install from the project directory and drop `--dry-run` when you’re ready to apply it.
+
+```bash
+pip install git+https://github.com/Creative-Instruments/sounding-room.git
+soundingroom install --target codex --scope project --dry-run
+```
+
+Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope project` or `--scope user` to choose where the skills are installed. Cursor also gets MCP configuration. Choose `claude-desktop` explicitly for Desktop MCP configuration and use the plugin ZIP for Desktop or Cowork skills. See `soundingroom install --help` for options.
+
+Start wheel-installed MCP with `soundingroom mcp --workspace-root /path/to/agency-runs` or use `soundingroom-mcp` with the same flags. The wheel finds its bundled resources with `SOUNDINGROOM_ROOT` unset.
+
 ## Check and extend a local install
 
-From the release checkout, run `python3 -m soundingroom doctor` or use `soundingroom doctor` after `pip install -e .`. Use Python 3.11 or newer, or Python 3.12 or newer for the Concordia setup example. Preview dependency setup before installing into the external environment. Use `soundingroom skills --json` for the CLI skill inventory. The setup choices are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, or `all` to select all five.
+Run `soundingroom doctor` after installation or `python3 -m soundingroom doctor` from a release checkout. Use Python 3.11 or newer, or Python 3.12 or newer for the Concordia setup example. Preview power module setup before installing into the external environment. Use `soundingroom skills --json` for the CLI skill inventory. The setup choices are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, or `all` to select all five.
 
 ```bash
 soundingroom setup --with ssr,duckdb,concordia --dry-run

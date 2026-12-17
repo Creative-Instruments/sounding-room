@@ -13,6 +13,15 @@ The reports are self-contained HTML with embedded assets. Open them offline for 
 
 ## Level 1 — Roll out the plugin to your team
 
+If you have the standalone CLI, preview setup for a supported host, then apply the plan. Run a project-scope install from the project directory.
+
+```bash
+soundingroom install --target codex --scope project --dry-run
+soundingroom install --target codex --scope project
+```
+
+Use `--scope project` for one project or `--scope user` for skills shared across projects. The coding targets are `claude`, `codex`, `gemini`, and `cursor`. Use `all` for all four. Cursor also gets MCP configuration. To configure MCP for Claude Desktop, select `claude-desktop` explicitly and use `--workspace-root /path/to/agency-runs` to scope its filesystem access. See `soundingroom install --help` for the options. For plugin installation through the host, use the following routes.
+
 1. **Claude Team in Desktop or Cowork.** Download [`sounding-room-plugin.zip`](https://github.com/Creative-Instruments/sounding-room/releases/latest/download/sounding-room-plugin.zip). Keep it zipped and upload it under **Customize → Plugins** as a custom plugin. Start a new chat or Cowork task and open `/soundingroom-help`.
 2. **Claude Code.** Run these commands in Claude Code.
 
@@ -34,7 +43,7 @@ The reports are self-contained HTML with embedded assets. Open them offline for 
    gemini extensions install https://github.com/Creative-Instruments/sounding-room
    ```
 
-In each host, use SoundingRoom Help to choose a workflow and test a fictional draft. Once the local CLI is available, run `soundingroom doctor` to check the runtime before the first shared study. From the release checkout, `python3 -m soundingroom doctor` works without installing the CLI.
+In a host with the skills installed, use SoundingRoom Help to choose a workflow and test a fictional draft. Run `soundingroom doctor` to check the local runtime before the first shared study.
 
 Use a private, access-controlled Git repository or Agency OS folder for approved artifacts. Save reusable panel packages by version and keep each new run in its own directory.
 
@@ -48,22 +57,29 @@ Check package and run permissions before sharing. Keep raw CRM exports in a rest
 
 ## Level 2 — Install the CLI and power modules
 
-Use a local checkout of the SoundingRoom release with Python 3.11 or newer. Choose Python 3.12 or newer when using Concordia.
+Use Python 3.11 or newer. Choose Python 3.12 or newer when using Concordia. The standalone wheel includes the skills and runtime resources. Try the CLI on demand with `uvx` without cloning the project.
 
 ```bash
-cd /path/to/sounding-room
-python3 -m soundingroom doctor
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git soundingroom doctor
+```
 
-# Install the command into your active Python environment if you want it on PATH.
-python3 -m pip install -e .
+For a persistent install, run the following in your active virtual environment.
+
+```bash
+pip install git+https://github.com/Creative-Instruments/sounding-room.git
 soundingroom doctor
+```
 
-# Preview the install, then run it without --dry-run.
+Preview the power module setup before provisioning its environment.
+
+```bash
 soundingroom setup --with ssr,duckdb,concordia --dry-run
 soundingroom setup --with ssr,duckdb,concordia --venv "$HOME/.soundingroom/venv"
 ```
 
-Pass a comma-separated list to `--with` or repeat the flag. The supported names are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, and `all`. The `all` option selects all five modules. Add `--json` for a machine-readable setup plan or result. The module entry point `python3 -m soundingroom` runs directly from the checkout with zero extra dependencies for the core. Keep power dependencies in an external virtual environment such as `$HOME/.soundingroom/venv` so the plugin stays portable and the optional packages can be maintained separately. For commands that need those packages, use that environment’s interpreter. From the checkout, check it with `"$HOME/.soundingroom/venv/bin/python" -m soundingroom doctor`, or inspect that environment from the main CLI with `soundingroom doctor --venv "$HOME/.soundingroom/venv" --json`.
+Pass a comma-separated list to `--with` or repeat the flag. The supported names are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, and `all`. The `all` option selects all five modules. Add `--json` for a machine-readable setup plan or result. For commands that need the power modules, run from the Python environment containing those packages. Install the SoundingRoom wheel into that environment if you want to run its entry points there. Inspect the power environment from the main CLI with `soundingroom doctor --venv "$HOME/.soundingroom/venv" --json`.
+
+From a release checkout, run `python3 -m soundingroom doctor` directly. Use `pip install -e .` if you want an editable install for development.
 
 | Power module | Setup | Verify before use |
 | --- | --- | --- |
@@ -82,17 +98,17 @@ Set the intended focal area up front. In Content Simulator, collect all reaction
 
 For CLI doctor, session doctor, and Content Simulator saliency, `--sum-repo` takes precedence over `SOUNDINGROOM_SUM_REPO`, with `SUM_REPO` as the legacy environment fallback.
 
-For Content Simulator, an overlay produced by Attention Insight, Neurons, EyeQuant, or another documented provider can be imported without a GPU. Use a same-size PNG from the exact tested original and name its method in the evidence. Add an `--overlay` for each planned image. Run this from the release checkout after reactions are complete.
+For Content Simulator, an overlay produced by Attention Insight, Neurons, EyeQuant, or another documented provider can be imported without a GPU. Use a same-size PNG from the exact tested original and name its method in the evidence. Add an `--overlay` for each planned image. Run this after reactions are complete.
 
 ```bash
-python3 skills/content-simulator/scripts/run_content_saliency.py \
+soundingroom simulate saliency \
   --plan /path/to/run/simulation-plan.json \
   --responses /path/to/run/round1-responses.jsonl \
   --provider imported_heatmap \
   --overlay 'draft-a=/path/to/draft-a-overlay.png'
 ```
 
-Pass the resulting `saliency-index.json` to `aggregate_simulation.py` with `--saliency-index`. Ad Testing Lab uses the representation-bound import contract linked above.
+Pass the resulting `saliency-index.json` to `soundingroom simulate aggregate` with `--saliency-index`. Ad Testing Lab uses the representation-bound import contract linked above.
 
 ### Live audience research
 
@@ -100,9 +116,9 @@ In Audience Panel Builder, use an authorized Apify MCP collection actor or a ver
 
 ### Voicebanks, raking, and SSR
 
-- Run `prepare_transcript_voicebank.py --input /path/to/transcript.md --permissioned --output /path/to/voicebank-bundle.json` with permissioned transcripts. Review candidates for names, employers, unique events, and other identifying context before curating excerpts for a profile.
-- Run `rake_consumer_panel.py --pool /path/to/pool.json --targets /path/to/targets.json --output /path/to/weights.json` with a local pool and matched Census/ACS margins. With DuckDB installed, use `--nemotron-parquet /path/to/nemotron.parquet` in place of `--pool` for a locally provisioned Nemotron-Personas-USA file. Supply margins for the same population, geography, and time period as the filtered pool. See [voicebank and raking commands](../../skills/audience-panel-builder/references/voicebank-and-consumer-raking.md).
-- Collect Free-Text-First reactions before scoring intent. `ssr_scorer.py` maps text to distributions using semantic similarity to rating anchors. For Content Simulator, pass `--ssr-mode local-dense --ssr-model-path /path/to/model` to `aggregate_simulation.py`. Use the distributions to inspect intent alongside the original text and action choices. See the [aggregation and scoring workflow](../../skills/content-simulator/SKILL.md).
+- Run `soundingroom panel voicebank-scrub --input /path/to/transcript.md --permissioned --output /path/to/voicebank-bundle.json` with permissioned transcripts. Review candidates for names, employers, unique events, and other identifying context before curating excerpts for a profile.
+- Run `soundingroom panel rake-consumer --pool /path/to/pool.json --targets /path/to/targets.json --output /path/to/weights.json` with a local pool and matched Census/ACS margins. With DuckDB installed, use `--nemotron-parquet /path/to/nemotron.parquet` in place of `--pool` for a locally provisioned Nemotron-Personas-USA file. Supply margins for the same population, geography, and time period as the filtered pool. See [voicebank and raking commands](../../skills/audience-panel-builder/references/voicebank-and-consumer-raking.md).
+- Collect Free-Text-First reactions before scoring intent. `soundingroom simulate ssr` maps text to distributions using semantic similarity to rating anchors. For Content Simulator, pass `--ssr-mode local-dense --ssr-model-path /path/to/model` to `soundingroom simulate aggregate`. Use the distributions to inspect intent alongside the original text and action choices. See the [aggregation and scoring workflow](../../skills/content-simulator/SKILL.md).
 
 ### Concordia crisis rehearsals
 
@@ -114,14 +130,14 @@ The native Game Master runs in the plugin using the host’s LLM. To use Concord
 
 | Command family | Use it for |
 | --- | --- |
-| `doctor`, `setup`, `skills` | Inspect the environment, provision power dependencies, and discover skills. |
+| `doctor`, `install`, `setup`, `skills` | Inspect the environment, install into a supported host, provision power dependencies, and discover skills. |
 | `mode`, `panel`, `data` | Work with session stages, audience panels, and privacy-reviewed aggregate evidence. |
 | `ask`, `focus-group`, `simulate`, `crisis` | Run the deterministic steps for feedback, moderated discussions, content tests, and crisis rehearsals. |
 | `ads`, `outcomes` | Use Ad Testing Lab and its real-world outcome preparation tools. |
 | `run-workers` | Dispatch scoped jobs to the selected API provider after operator opt-in. |
 | `mcp` | Start the stdio server or inspect its tool catalog. |
 
-From Node, Python, Go, a Slack bot, an n8n workflow, or a Docker job, spawn the CLI with an argument array. Run it with a known checkout and one directory per run. Use `soundingroom --version` for the CLI version, `soundingroom skills --json` for machine-readable skill discovery, and `soundingroom <family> --list` for the routed actions and script paths. Run `soundingroom <family> <action> --help` for the underlying script’s flags. If the CLI and skill files are in separate locations, point `SOUNDINGROOM_ROOT` at the skill checkout. Check exit codes and validate output files before handing them to the next stage or displaying them in your portal.
+From Node, Python, Go, a Slack bot, an n8n workflow, or a Docker job, spawn the CLI with an argument array. Use one working directory per run. Use `soundingroom --version` for the CLI version, `soundingroom skills --json` for machine-readable skill discovery, and `soundingroom <family> --list` for the routed actions and script paths. Run `soundingroom <family> <action> --help` for the underlying script’s flags. The standalone install finds the bundled skills automatically. Set `SOUNDINGROOM_ROOT` only when you want to select a separate release checkout. Check exit codes and validate output files before handing them to the next stage or displaying them in your portal.
 
 Each workflow has versioned inputs and outputs. For a Content Simulator integration, use the following file contract. See [Content Simulator schemas](../../skills/content-simulator/references/contracts.md) and the [supported output files](../reference/outputs-and-files.md).
 
@@ -176,7 +192,7 @@ Start a fresh provider request per job. Supply only the scoped persona context a
 
 ### Pattern C — Thin local or self-hosted MCP server
 
-The standard-library MCP server runs over stdio. From the checkout, start it with `python3 -m soundingroom mcp --workspace-root /path/to/agency-runs` without installing extra packages. The installed entry points `soundingroom mcp` and `soundingroom-mcp` accept the same flags. Use `--repo-root` or `SOUNDINGROOM_ROOT` to point at a separate plugin checkout, `--list-tools` to inspect the JSON catalog, and `--version` to show the server version. An agency backend can launch it as a child process using its own MCP client.
+The standard-library MCP server runs over stdio. After installing the wheel, launch `soundingroom mcp --workspace-root /path/to/agency-runs` or use the `soundingroom-mcp` entry point with the same flags. From the checkout you can also start it with `python3 -m soundingroom mcp --workspace-root /path/to/agency-runs`. Use `--repo-root` or `SOUNDINGROOM_ROOT` to select a separate plugin checkout, `--list-tools` to inspect the JSON catalog, and `--version` to show the server version. An agency backend can launch it as a child process using its own MCP client.
 
 The MCP catalog exposes **19 tools by default** and **20 with both worker opt-ins**. Start with `tools/list` for input schemas and `resources/list` for available documentation.
 
@@ -205,7 +221,7 @@ Keep configured checkout and model paths inside the allowlisted workspace roots.
 
 The stdio server handles one request at a time. The worker tool returns when the batch completes or fails, and its timeout applies per provider call. For long batches, run the CLI worker separately from the server that handles interactive tools.
 
-Copy the named scenario from [MCP client configs](../examples/mcp-client-configs.json) and replace placeholder paths with absolute paths. Use absolute executable paths if the GUI or service cannot find the commands on its `PATH`. For Cursor and agency deployments, point `SOUNDINGROOM_ROOT` at the full release checkout. This lets both editable and non-editable installs locate the skills and guides.
+Copy the named scenario and replace placeholder paths with absolute paths. Use absolute executable paths if the GUI or service cannot find the commands on its `PATH`. The installed wheel resolves its skills and guides with `SOUNDINGROOM_ROOT` unset. [MCP client configs](../examples/mcp-client-configs.json)
 
 | Host | What to copy |
 | --- | --- |

@@ -115,18 +115,24 @@ gemini extensions install https://github.com/Creative-Instruments/sounding-room
 
 **Cowork limitations.** Cowork is the simplest way to run a quick test without a terminal. Use Claude Code, Codex, or Gemini CLI with isolated workers for full-scale parallel panels (40–100 panelists). Local SUM attention heatmaps, DuckDB lookups for Nemotron Parquet data used in consumer weighting, Concordia 2.4 crisis mode, and the local CLI and MCP server need a local Python environment with the appropriate setup. [Platform setup guide](docs/guides/agency-platform-deployment.md)
 
+**Installing from a terminal?** The standalone CLI includes the SoundingRoom runtime. Use `soundingroom install` to set up a supported host from the command line. [Standalone CLI and MCP setup](#unified-cli-and-mcp-server)
+
 ## The science behind SoundingRoom
 
-A single chat answer blends perspectives into one response. SoundingRoom records separate reactions so you can trace disagreements to the audience profile, version, or situation that prompted them.
+SoundingRoom records reactions from separate audience profiles so you can trace disagreements to the people being modeled, the material they saw, and the situation they were given. In blind comparisons, each panelist starts in a fresh context with only its assigned material, without version labels or other panelists’ answers.
 
-- **Profiles with evidence behind them.** Public sources such as the U.S. Census and Bureau of Labor Statistics help define who belongs in the audience. Optional Verbatim Voicebanks preserve language, contradictions, and private constraints from approved transcripts. That gives a profile a reason to care about an offer beyond a job title or age bracket. For U.S. consumer panels with suitable data, iterative proportional fitting (IPF, or raking) can adjust weights to match supplied population totals.
-- **Blind first reactions.** In blind comparisons, each simulated panelist starts in a fresh context and sees only its own assigned material. Version labels and other panelists' answers stay out of that first reaction.
-- **Free text before scores.** Asking for a reaction and the sharpest objection before a rating gives polite, generic praise less room to dominate. Optional Semantic Similarity Rating (SSR), inspired by PyMC Labs research, compares the meaning of open-ended answers with rating examples using a local model.
-- **Private opinions before group discussion.** Focus Group Moderator seals each initial view in a blind Round 0. Its Think-Before-Speak step records a private reaction before a participant speaks or passes. Ask the Panel and Content Simulator can use Verbalized Sampling to draw from several plausible answers per job. Automated checks flag repeated wording and unusually uniform responses for review.
-- **One change at a time, with repeatable math.** A controlled What-If test changes one condition and holds the rest fixed (*ceteris paribus*). Python calculates reported shifts, shares, and audience splits from the recorded responses.
-- **Layout checks and live results.** Heatmaps are revealed after reactions and any required approval, so they can inform layout changes without influencing the audience ranking. For eligible ad studies, a pre-launch record gives you a fixed comparison when live results come back. A proposed panel change is tested against a fresh campaign.
+- **Personas grounded in interviews.** Stanford’s Generative Agents research found that rich interviews improved simulations of survey answers and reduced distortions associated with demographic prompts. SoundingRoom’s optional Verbatim Voicebanks use excerpts from permissioned transcripts, scrubbed locally for identifying details and reviewed before reuse. A buyer’s own language, competing priorities, and private constraints give the persona concrete reasons to hesitate or act. [Park et al. paper](https://arxiv.org/abs/2411.10109v4) · [Stanford research code](https://github.com/StanfordHCI/genagents)
+- **Population grounding and consumer weights.** U.S. Census and Bureau of Labor Statistics data help define who belongs in the market. For U.S. consumer panels, Deming–Stephan iterative proportional fitting (IPF, or raking) can adjust weights to match supplied population totals across several dimensions. DuckDB can read a local copy of NVIDIA’s synthetic Nemotron-Personas-USA dataset as a candidate pool. [U.S. Census](https://www.census.gov/programs-surveys/acs/methodology.html) · [BLS data](https://www.bls.gov/data/) · [NVIDIA dataset](https://huggingface.co/datasets/nvidia/Nemotron-Personas-USA) · [SoundingRoom weighting method](skills/audience-panel-builder/references/voicebank-and-consumer-raking.md)
+- **Visual attention prediction with SUM.** SUM (*Saliency Unification through Mamba*) is a unified neural saliency model trained on human visual attention data across interfaces, commercial imagery, and natural scenes. SoundingRoom uses condition `3` for interface layouts and `2` for commercial imagery. Heatmaps show where the model expects attention to go. Content Simulator adds them after reactions, and Ad Testing Lab reveals them after finalist approval and scoring. They provide a layout diagnostic, with no measured gaze and no effect on the simulation ranking. [WACV paper](https://openaccess.thecvf.com/content/WACV2025/html/Hosseini_SUM_Saliency_Unification_through_Mamba_for_Visual_Attention_Modeling_WACV_2025_paper.html) · [SUM code and weights](https://github.com/Arhosseini77/SUM#pre-trained-weights)
+- **Multi-agent social simulation with Google DeepMind Concordia 2.4.** Crisis Simulator’s optional Concordia engine uses generative agent-based modeling to carry stakeholder state across an escalating incident. A Game Master manages what each stakeholder sees and when the story advances. Associative memory retrieves relevant past events, including what other stakeholders said or did, so earlier interactions can shape later turns. The built-in Native Game Master runs with the host’s model and needs no extra API key. Content Simulator’s Public Ripple tests how the panel’s reactions change in a second round after seeing selected supportive and critical replies. [Google DeepMind Concordia](https://github.com/google-deepmind/concordia) · [SoundingRoom’s Concordia engine](skills/crisis-simulator/references/concordia-engine.md) · [Content Simulator](skills/content-simulator/README.md)
+- **Free-text-first reactions and Semantic Similarity Rating (SSR).** Asking for an open-ended reaction and the sharpest objection before assigning a rating helps surface concerns that a direct score request can miss. Content Simulator’s optional SSR diagnostic uses a local embedding model to compare the reaction with example statements ranging from rejection to strong intent. It derives a distribution from those comparisons. [Maier et al. paper](https://arxiv.org/abs/2510.08338) · [PyMC Labs SSR code](https://github.com/pymc-labs/semantic-similarity-rating)
+- **Verbalized Sampling and response diversity checks.** Ask the Panel and Content Simulator can ask for several plausible answers and their estimated probabilities, then draw one in proportion to those weights. An explicitly selected tail mode can give rarer answers more room. Deterministic checks flag repeated wording, low Distinct-2 scores (too few unique pairs of adjacent words), and unusually uniform high ratings for review. [Verbalized Sampling paper](https://arxiv.org/abs/2510.01171)
+- **Moderated discussions designed to surface groupthink.** Focus Group Moderator seals each participant’s starting position in a blind Round 0. Each participant then sees a separate packet with only their own private history and the public discussion so far. Think-Before-Speak records a private reaction before each participant speaks or passes. The debrief tracks how disagreement narrows (Disagreement Collapse) and where private views diverge from public remarks, so you can see who changed their view and who only appeared to agree. Microsoft’s TinyTroupe inspired how the workflow bounds the discussion and extracts the results. [Think-Before-Speak](https://arxiv.org/abs/2606.03137) · [Believed but Not Said](https://arxiv.org/abs/2610.22138) · [TinyTroupe](https://github.com/microsoft/TinyTroupe#tinyworld) · [Moderator protocol](skills/focus-group-moderator/references/moderator-protocol.md)
+- **Choice modeling for finished ads.** In Ad Testing Lab, isolated workers rank the full set for 2–6 ads. With 7–100 ads, workers choose the strongest and weakest in balanced sets of four using MaxDiff (Best-Worst Scaling). Close calls at the shortlist cutoff can get a separate head-to-head round using Davidson’s extension of Bradley–Terry, which accounts for ties. The shortlist depends on how consistently ads place near the top when the software resamples and re-scores the recorded choices. [Ad testing methods](docs/reference/methods-and-capacity.md)
+- **One-variable experiments and repeatable math.** A What-If test changes one condition, such as price or buyer urgency, while holding the rest fixed (*ceteris paribus*). For a price test, the prompt holds product quality constant so a higher price does not itself imply a better product. Python calculates changes in response rates, shares, transitions between answers, and segment splits from recorded responses. [Gui and Toubia on confounding in LLM simulations](https://arxiv.org/abs/2312.15524)
+- **Preregistration and chronological holdouts.** In eligible paid-ad studies, Real-World Outcome Data Prep freezes the panel ranking and campaign plan before launch and imports aggregate outcomes afterward. Separate validation compares the frozen ranking with eligible results. After repeated misses, a proposed persona change must be tested on a fresh held-out campaign before it can be approved. [Calibration and real-world validation](docs/concepts/calibration-and-real-world-validation.md)
 
-Use these results to guide the next decision. The figures describe simulated reactions and do not measure public opinion or forecast clicks, click-through rates, conversions, or revenue. [How SoundingRoom works](docs/how-it-works.md)
+Use simulated results as directional decision support for what to revise and validate with real people. Statistical polling and forecasts of clicks, click-through rates (CTR), conversions, or revenue require separate real-world evidence. [Synthetic evidence and validity](docs/concepts/synthetic-evidence-and-validity.md)
 
 ## Improve a panel from real campaign results
 
@@ -142,20 +148,32 @@ If a saved panel repeatedly ranks ads differently from eligible live campaigns, 
 
 ### Unified CLI and MCP server
 
-Use the `soundingroom` CLI from scripts or a job queue. The Python standard-library MCP server uses stdio to expose local tools and documentation to an MCP client. Run these commands from a release checkout with Python 3.12 or newer for the Concordia setup example.
+The standalone wheel includes the CLI, skills, and runtime resources. Run it on demand with `uvx`, or install it into a Python environment for repeated use. Use Python 3.11 or newer, or Python 3.12 or newer for Concordia.
 
 ```bash
-python3 -m soundingroom doctor
-pip install -e .
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git soundingroom doctor
+```
+
+```bash
+pip install git+https://github.com/Creative-Instruments/sounding-room.git
+soundingroom doctor
+soundingroom install --target codex --scope project --dry-run
+```
+
+Run the installer from the project directory for project scope. Drop `--dry-run` to apply the plan. Choose `claude`, `codex`, `gemini`, or `cursor` to install skills for one coding client, or `all` for all four. Use `--scope user` if you want those skills available across projects. Cursor also gets MCP configuration. Choose `claude-desktop` explicitly to configure MCP in Claude Desktop. Use the ZIP above for the Desktop and Cowork plugin skills. Run `soundingroom install --help` for the supported options.
+
+Use `setup` to provision power modules. The MCP server uses stdio and the wheel’s bundled resources.
+
+```bash
 soundingroom setup --with ssr,duckdb,concordia --dry-run
 soundingroom mcp --workspace-root /path/to/agency-runs
 ```
 
-Drop `--dry-run` to install the selected modules. The MCP worker tool requires explicit network opt-ins. [Agency platform deployment](docs/guides/agency-platform-deployment.md) · [MCP client configs](docs/examples/mcp-client-configs.json)
+The MCP worker tool requires explicit network opt-ins. [Agency platform deployment](docs/guides/agency-platform-deployment.md) · [MCP client configs](docs/examples/mcp-client-configs.json)
 
 ### Optional Concordia 2.4 power mode
 
-Crisis Simulator includes a built-in Native Game Master that needs no extra API key. For persistent stakeholder state and social memory with DeepMind Concordia 2.4, use a Python 3.12+ virtual environment and install the optional dependencies.
+Crisis Simulator includes a built-in Native Game Master that needs no extra API key. For persistent stakeholder state and social memory with DeepMind Concordia 2.4, use Python 3.12 or newer and run `soundingroom setup --with concordia`. From a release checkout, you can also install the dependencies in an active virtual environment.
 
 ```bash
 pip install -r skills/crisis-simulator/requirements-concordia.txt
