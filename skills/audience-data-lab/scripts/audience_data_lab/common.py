@@ -6,6 +6,7 @@ from datetime import datetime
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping
@@ -139,6 +140,12 @@ def sha256_json(value: Any) -> str:
     return sha256_bytes(canonical_json_bytes(value))
 
 
+def io_error_reason(exc: OSError) -> str:
+    """Return an OS error reason that does not repeat a filesystem path."""
+
+    return exc.strerror or "I/O error"
+
+
 def sha256_file(path: str) -> str:
     digest = hashlib.sha256()
     try:
@@ -147,7 +154,7 @@ def sha256_file(path: str) -> str:
                 digest.update(chunk)
     except OSError as exc:
         raise ContractError(
-            f"could not hash private input file '{path}': {exc}"
+            f"could not hash private input file: {io_error_reason(exc)}"
         ) from exc
     return f"sha256:{digest.hexdigest()}"
 
@@ -157,7 +164,8 @@ def create_new_directory(path_value: str | Path, label: str) -> Path:
 
     path = Path(path_value)
     try:
-        path.mkdir(parents=True, exist_ok=False)
+        path.mkdir(mode=0o700, parents=True, exist_ok=False)
+        os.chmod(path, 0o700)
     except FileExistsError as exc:
         raise ContractError(
             f"{label} already exists: {path}. Choose a new path; existing outputs are never overwritten."
@@ -175,6 +183,7 @@ def write_new_bytes(path_value: str | Path, value: bytes, label: str) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as handle:
             handle.write(value)
+        os.chmod(path, 0o600)
     except FileExistsError as exc:
         raise ContractError(
             f"{label} already exists: {path}. Choose a new path; existing outputs are never overwritten."

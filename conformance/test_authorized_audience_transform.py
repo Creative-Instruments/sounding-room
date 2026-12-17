@@ -1111,11 +1111,12 @@ class AuthorizedAudienceTransformTests(unittest.TestCase):
             "left": [{"id": "a"}, {"id": "b"}],
             "right": [{"id": "a", "value": 1}, {"id": "a", "value": 2}],
         }
-        with self.assertRaisesRegex(ContractError, "duplicate join key"):
+        with self.assertRaisesRegex(ContractError, "duplicate join key") as raised:
             apply_authorized_operations(
                 tables,
                 [{"operation_id": "j", "op": "join", "left": "left", "right": "right", "output": "joined", "on": ["id"], "cardinality": "many_to_one"}],
             )
+        self.assertNotIn("'a'", str(raised.exception))
         result, report = apply_authorized_operations(
             {"rows": [{"id": "a"}, {"id": "b"}]},
             [{"operation_id": "f", "op": "filter", "input": "rows", "output": "kept", "field": "id", "predicate": "equals", "value": "a"}],
@@ -1123,6 +1124,39 @@ class AuthorizedAudienceTransformTests(unittest.TestCase):
         self.assertEqual([{"id": "a"}], result["kept"])
         self.assertEqual(1, report[0]["filtered_rows"])
         self.assertEqual("row_filter", report[0]["loss_consequence"])
+
+    def test_transform_errors_omit_source_values(self):
+        marker = "private-cell-marker"
+        with self.assertRaises(ContractError) as category_error:
+            apply_authorized_operations(
+                {"rows": [{"category": marker}]},
+                [{
+                    "operation_id": "category",
+                    "op": "category_map",
+                    "input": "rows",
+                    "output": "mapped",
+                    "field": "category",
+                    "mapping": {"A": "alpha"},
+                    "unmapped": "error",
+                }],
+            )
+        self.assertIn("undeclared category", str(category_error.exception))
+        self.assertNotIn(marker, str(category_error.exception))
+        with self.assertRaises(ContractError) as join_error:
+            apply_authorized_operations(
+                {"left": [{"id": marker}], "right": [{"id": "other"}]},
+                [{
+                    "operation_id": "j",
+                    "op": "join",
+                    "left": "left",
+                    "right": "right",
+                    "output": "joined",
+                    "on": ["id"],
+                    "cardinality": "many_to_one",
+                }],
+            )
+        self.assertIn("join key has no exact match", str(join_error.exception))
+        self.assertNotIn(marker, str(join_error.exception))
 
     def test_join_aggregation_and_category_merge_report_all_loss_consequences(self):
         tables = {

@@ -3,7 +3,9 @@ from __future__ import annotations
 import copy
 import csv
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,12 +17,17 @@ SKILL = ROOT / "skills" / "audience-data-lab"
 SCRIPTS = SKILL / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from audience_data_lab.common import ContractError  # noqa: E402
+from audience_data_lab.common import (  # noqa: E402
+    ContractError,
+    canonical_json_bytes,
+    write_new_bytes,
+)
 from audience_data_lab.pipeline import (  # noqa: E402
     approve_handoff,
     prepare_private_evidence,
     validate_handoff,
     validate_intake,
+    write_outputs,
 )
 
 
@@ -431,6 +438,68 @@ class AudienceDataLabTests(unittest.TestCase):
             )
             self.assertEqual(2, repeated_approval.returncode)
             self.assertIn("never overwritten", repeated_approval.stderr)
+
+    def test_private_evidence_outputs_are_owner_only(self):
+        previous_umask = os.umask(0o022)
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                source = self.write_csv(directory, "crm.csv", self.crm_rows())
+                audit, handoff, report = prepare_private_evidence(
+                    source, self.base_intake()
+                )
+                output = Path(directory) / "output"
+                write_outputs(output, audit, handoff, report)
+                self.assertEqual(0o700, stat.S_IMODE(output.stat().st_mode))
+                for name in (
+                    "private-data-audit.json",
+                    "audience-first-party-evidence.json",
+                    "data-methodology-report.html",
+                ):
+                    self.assertEqual(
+                        0o600,
+                        stat.S_IMODE((output / name).stat().st_mode),
+                    )
+                approved = approve_handoff(
+                    handoff,
+                    {
+                        "schema_version": "audience-evidence-approval-v1",
+                        "approved_for_downstream_use": True,
+                        "approved_by": "data-owner",
+                        "approved_at": "2026-07-23T15:00:00Z",
+                        "approval_note": "Approved aggregate evidence.",
+                    },
+                )
+                approved_path = Path(directory) / "approved.json"
+                write_new_bytes(
+                    approved_path,
+                    canonical_json_bytes(approved),
+                    "approved evidence handoff",
+                )
+                self.assertEqual(0o600, stat.S_IMODE(approved_path.stat().st_mode))
+        finally:
+            os.umask(previous_umask)
+
+    def test_private_read_errors_omit_the_input_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "private-crm.csv"
+            intake_path = Path(directory) / "intake.json"
+            intake_path.write_text(json.dumps(self.base_intake()), encoding="utf-8")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "prepare-private-evidence.py"),
+                    str(missing),
+                    str(intake_path),
+                    str(Path(directory) / "output"),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(2, result.returncode)
+            self.assertIn("could not read private tabular input", result.stderr)
+            self.assertNotIn(str(missing), result.stderr)
+            self.assertNotIn(missing.name, result.stderr)
 
 
 if __name__ == "__main__":
