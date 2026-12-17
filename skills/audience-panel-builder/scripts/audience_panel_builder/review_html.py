@@ -66,8 +66,13 @@ def render_dashboard_panel_review_html(
         else '<article class="gap-card"><h3>No documented evidence gaps</h3><p>The brief records no additional gap statements.</p></article>'
     )
 
+    segment_overview = "".join(
+        f'''<li><a href="#segment-{_h(segment["segment_id"])}">{_h(segment["name"])}</a>
+          <span>{segment["study_weight"]:.0%} planning weight</span></li>'''
+        for segment in panel["segments"]
+    )
     segment_cards = "".join(
-        f'''<article class="segment-card">
+        f'''<article class="segment-card" id="segment-{_h(segment["segment_id"])}">
           <h3>{_h(segment["name"])}</h3><p>{_h(segment["description"])}</p>
           <div class="mini-grid">
             <div><h4>Primary needs</h4><ul>{_items(segment["primary_needs"], "Unknown")}</ul></div>
@@ -91,6 +96,16 @@ def render_dashboard_panel_review_html(
     for profile in panel["grounded_context_profiles"]:
         archetype = archetypes[profile["persona_archetype_id"]]
         snapshot = profile["profile_snapshot"]
+        triggers = snapshot.get("triggers", archetype.get("triggers")) or []
+        objections = snapshot.get("objections") or snapshot["anxieties"]
+        highlights = "".join(
+            f'<div><dt>{label}</dt><dd>{_h(values[0] if values else "Unknown")}</dd></div>'
+            for label, values in (
+                ("Core goal", snapshot["motivations"]),
+                ("Main objection", objections),
+                ("Buying trigger", triggers),
+            )
+        )
         audit_row = specificity_by_id.get(profile["persona_archetype_id"], {})
         exception = audit_row.get("exception")
         exception_html = (
@@ -104,18 +119,25 @@ def render_dashboard_panel_review_html(
         )
         profile_cards.append(
             f'''<article class="profile-card">
-              <div class="profile-head"><div><div class="card-kicker">{_h(segment_names.get(profile["segment_id"], ""))}</div><h3>{_h(archetype["display_name"])}</h3></div><span class="strength">{_h(archetype["evidence_strength"])} evidence</span></div>
-              <p><strong>Role context</strong> · {_h(snapshot["role_context"])}</p>
-              <p><strong>Buying situation</strong> · {_h(snapshot["decision_context"])}</p>
-              <div class="profile-columns">
-                <div><h4>Motivations</h4><ul>{_items(snapshot["motivations"], "Unknown")}</ul></div>
-                <div><h4>Triggers</h4><ul>{_items(snapshot.get("triggers", archetype.get("triggers")), "Unknown")}</ul></div>
-                <div><h4>Objections</h4><ul>{_items(snapshot.get("objections") or snapshot["anxieties"], "Unknown")}</ul></div>
-                <div><h4>Proof needs</h4><ul>{_items(snapshot["proof_needs"], "Unknown")}</ul></div>
-              </div>
-              <div class="inference"><strong>Inference boundary</strong><p>{_h(archetype["inference_boundary"])}</p></div>
+              <header>
+                <span class="profile-segment">{_h(segment_names[profile["segment_id"]])}</span>
+                <h3>{_h(archetype["display_name"])}</h3>
+                <p class="profile-role">{_h(snapshot["role_context"])}</p>
+              </header>
+              <dl class="profile-highlights">{highlights}</dl>
               {exception_html}
-              <details><summary>Attribute provenance</summary>{provenance}</details>
+              <details><summary>Evidence and buying context</summary>
+                <p><strong>Evidence strength</strong> · {_h(archetype["evidence_strength"])}</p>
+                <p><strong>Buying situation</strong> · {_h(snapshot["decision_context"])}</p>
+                <div class="profile-columns">
+                  <div><h4>Motivations</h4><ul>{_items(snapshot["motivations"], "Unknown")}</ul></div>
+                  <div><h4>Triggers</h4><ul>{_items(triggers, "Unknown")}</ul></div>
+                  <div><h4>Objections</h4><ul>{_items(objections, "Unknown")}</ul></div>
+                  <div><h4>Proof needs</h4><ul>{_items(snapshot["proof_needs"], "Unknown")}</ul></div>
+                </div>
+                <div class="inference"><strong>Inference boundary</strong><p>{_h(archetype["inference_boundary"])}</p></div>
+                <div class="attributes"><h4>Attribute provenance</h4>{provenance}</div>
+              </details>
             </article>'''
         )
 
@@ -161,11 +183,6 @@ def render_dashboard_panel_review_html(
         if provisional
         else "Research approved"
     )
-    hero_title = (
-        "Planning input without research support"
-        if provisional
-        else "Built for directional creative review"
-    )
     sources = len(brief["evidence_sources"])
     findings = len(brief["findings"])
     hero_copy = (
@@ -178,17 +195,23 @@ def render_dashboard_panel_review_html(
         if provisional
         else "Weights show how the panel is allocated for a test. Population estimates require separate evidence."
     )
-    source_count_label = (
-        "source" if len(brief["evidence_sources"]) == 1 else "sources"
-    )
-    finding_count_label = "finding" if len(brief["findings"]) == 1 else "findings"
+    source_count_label = "Research source" if sources == 1 else "Research sources"
+    finding_count_label = "Finding" if findings == 1 else "Findings"
     coverage_copy = (
         "No research was supplied; all seven decision areas remain explicitly empty."
         if provisional
         else "What the approved research could support across seven decision areas."
     )
-    segment_label = "segment" if counts["audience_groups"] == 1 else "segments"
-    profile_label = "profile" if counts["reusable_profiles"] == 1 else "profiles"
+    segment_label = "Segment" if counts["audience_groups"] == 1 else "Segments"
+    profile_label = "Planning profile" if provisional else "Grounded profile"
+    if counts["reusable_profiles"] != 1:
+        profile_label += "s"
+    joiner = " and " if provisional else " · "
+    count_summary = (
+        f'{counts["audience_groups"]} {segment_label.lower()}{joiner}'
+        f'{counts["reusable_profiles"]} {profile_label.lower()} · '
+        f'{sources} {source_count_label.lower()} · {findings} {finding_count_label.lower()}'
+    )
     body_class = "provisional" if provisional else "approved-research"
 
     scope = panel["audience_scope"]
@@ -222,20 +245,36 @@ def render_dashboard_panel_review_html(
 .shell a { color:var(--sage); text-underline-offset:4px }
 .shell a:focus-visible { outline-color:var(--ip-blue) }
 .page-head,.section-title,.record-intro { display:flex; align-items:end; justify-content:space-between; gap:32px; margin-bottom:20px }
-.page-head { padding-top:40px; margin-bottom:32px }
+.page-head { display:block; padding-top:32px; margin-bottom:24px }
+.shell .page-head h1 { font-size:clamp(2rem,4vw,var(--title)); margin:8px 0 }
+.page-head .page-context { max-width:75ch }
 .page-context,.section-title p,.record-intro p { color:var(--slate); max-width:52ch; flex:0 1 42% }
-.hero-grid,.boundary-grid,.profile-columns,.mini-grid,.gap-grid,.segment-grid,.source-grid,.profile-stack { display:grid; gap:20px }
-.hero-grid { grid-template-columns:1.4fr 1fr }
+.evidence-layout,.boundary-grid,.profile-columns,.mini-grid,.gap-grid,.profile-stack,.segment-overview { display:grid; gap:20px }
+.evidence-layout { grid-template-columns:1fr 1fr }
 .boundary-grid { grid-template-columns:1fr 1fr }
-.gap-grid,.segment-grid,.source-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)) }
+.gap-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)) }
 .shell :is(.panel-intro,.coverage-card,.gap-card,.segment-card,.profile-card,.boundary,.source-card,.record-card,.empty-state) { padding:24px }
 .panel-intro { display:flex; flex-direction:column; align-items:start; gap:16px }
-.panel-intro h2 { max-width:19ch }
-.panel-counts { width:100%; padding-block:16px; border-block:1px solid var(--line); font-weight:600 }
-.planning-note,.coverage-card p,.source-meta,.card-meta,.source-url,.missing-link,.card-kicker,.record-count,.empty { font-size:var(--small); color:var(--slate) }
+.shell .panel-counts { padding-block:12px; border-block:1px solid var(--line-strong); font-weight:600 }
+.panel-roster,.segment-summary { margin-block:24px }
+.panel-roster h2,.segment-summary h2 { margin-block-end:12px }
+.shell .segment-overview { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:0; padding:0; list-style:none; border-block:1px solid var(--line) }
+.segment-overview li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; margin:0; padding:12px }
+.segment-overview li + li { margin:0; border-inline-start:1px solid var(--line) }
+.segment-overview a { font-weight:600 }
+.segment-overview span,.profile-role,.profile-card summary { color:var(--slate); font-size:var(--small) }
+.profile-stack { grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); row-gap:48px; align-items:start }
+.shell .profile-card { padding:16px 20px; border-block-start:2px solid var(--ink) }
+.shell .profile-card h3 { font-size:1.75rem; margin:4px 0 }
+.profile-segment { display:inline-block; color:var(--ip-mint-dark); background:var(--ip-mint); padding:4px 8px; font-size:var(--small); font-weight:600 }
+.profile-highlights { display:grid; gap:8px; margin:12px 0; font-size:.9375rem; line-height:1.4 }
+.profile-highlights div { display:grid; grid-template-columns:7rem minmax(0,1fr); gap:4px 8px }
+.profile-highlights dt { font-weight:600 }
+.profile-highlights dd { margin:0 }
+.planning-note,.coverage-card p,.source-meta,.card-meta,.source-url,.missing-link,.record-count,.empty { font-size:var(--small); color:var(--slate) }
 .coverage-card h2 { font-size:var(--subhead); margin-bottom:8px }
 .coverage-row { margin-top:12px }
-.coverage-label,.card-meta,.profile-head,.source-top,.source-meta,.chips { display:flex; justify-content:space-between; align-items:baseline; gap:8px 16px; flex-wrap:wrap }
+.coverage-label,.card-meta,.source-top,.source-meta,.chips { display:flex; justify-content:space-between; align-items:baseline; gap:8px 16px; flex-wrap:wrap }
 .coverage-label { font-size:var(--small) }
 .coverage-label strong { color:var(--ip-mint-dark) }
 .coverage-track { height:4px; background:var(--surface-muted); margin-top:4px }
@@ -251,16 +290,17 @@ def render_dashboard_panel_review_html(
 .technical-appendix .record-card code { overflow-wrap:break-word }
 .full-record th { min-width:7rem }
 .section { margin:48px 0 }
-.card-kicker { margin-bottom:4px }
+.section > h2 { margin-bottom:16px }
+.shell :is(.source-grid,.segment-grid) > article { border:0; border-radius:0; border-block-start:1px solid var(--line); padding-inline:0; background:transparent }
 .mini-grid,.profile-columns { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); margin-top:16px; padding-block:16px; border-block:1px solid var(--line) }
 .segment-card { container-type:inline-size }
 @container (max-width:720px) { .mini-grid { grid-template-columns:1fr } }
-.card-meta,.inference,.exception,.source-group,.source-url,.profile-card details { margin-top:16px }
-.status,.strength,.source-type,.confidence,.chip { display:inline-block; background:var(--surface-muted); color:var(--slate); padding:4px 8px; border-radius:4px; font:600 var(--small)/1.4 var(--sans) }
+.card-meta,.inference,.exception,.source-group,.source-url,.attributes { margin-top:16px }
+.status,.source-type,.confidence,.chip { display:inline-block; background:var(--surface-muted); color:var(--slate); padding:4px 8px; border-radius:4px; font:600 var(--small)/1.4 var(--sans) }
 .status,.confidence-high { background:var(--ip-mint); color:var(--ip-mint-dark) }
 .confidence-medium { background:#fff1cc; color:#71470b }
 .provisional .status { background:#fff1cc; color:#71470b }
-.profile-card details,.provenance-row { padding-top:12px; border-top:1px solid var(--line) }
+.profile-card details,.provenance-row { padding-top:8px; border-top:1px solid var(--line) }
 summary { cursor:pointer; font-weight:600 }
 .provenance-row { display:grid; grid-template-columns:1fr 2fr 1fr; gap:16px; margin-top:12px; font-size:var(--small) }
 .allowed h3 { color:var(--ip-mint-dark) }
@@ -281,18 +321,24 @@ code { font:var(--small)/1.5 var(--mono) }
 table { width:100%; min-width:760px; border-collapse:collapse }
 th,td { padding:12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); font-size:var(--small) }
 @media(max-width:900px) {
-  .hero-grid,.boundary-grid,.profile-columns,.provenance-row { grid-template-columns:1fr }
+  .evidence-layout,.boundary-grid,.profile-columns,.provenance-row { grid-template-columns:1fr }
   .page-head,.section-title,.record-intro { flex-direction:column; align-items:start; gap:12px }
   .page-head { padding-top:24px }
   .section { margin:32px 0 }
   .shell :is(.panel-intro,.coverage-card,.gap-card,.segment-card,.profile-card,.boundary,.source-card,.record-card,.empty-state) { padding:16px }
 }
+@media(max-width:600px) {
+  .profile-stack { row-gap:16px }
+  .shell .segment-overview { grid-template-columns:1fr }
+  .segment-overview li + li { border-inline-start:0; border-block-start:1px solid var(--line) }
+}
 @media print {
   .shell { font-size:10pt }
   table { min-width:0; table-layout:fixed }
   th,td { font-size:8pt; padding:4px }
-  .hero-grid,.boundary-grid { grid-template-columns:1fr }
+  .evidence-layout,.boundary-grid,.profile-stack { grid-template-columns:1fr }
   .coverage-card,.gap-card,.source-card,.profile-card,.boundary { break-inside:avoid }
+  .profile-card details::details-content { content-visibility:visible }
 }
 """
 
@@ -300,10 +346,12 @@ th,td { padding:12px; text-align:left; vertical-align:top; border-bottom:1px sol
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"><title>{_h(panel["panel_name"])} panel review</title><style>{soundingroom.stylesheet()}{css}</style></head>
 <body class="{body_class}">{soundingroom.masthead("02", "Audience Panel Builder")}<div class="shell">
 <main>
-  <header class="page-head"><div><h1>Who this panel represents</h1><p class="page-context">Synthetic (AI) audience panel</p></div><p class="page-context">{_h(panel["panel_name"])} · v{_h(panel["version"])}<br>{_h(panel["audience_scope"]["category"])}</p></header>
-  <section class="hero-grid"><div class="panel-intro"><span class="status">{_h(status_label)}</span><h2>{_h(hero_title)}</h2><p class="hero-copy">{_h(hero_copy)}</p><p class="panel-counts">{counts["audience_groups"]} {segment_label}{" and " if provisional else " · "}{counts["reusable_profiles"]} {"planning" if provisional else "grounded"} {profile_label} · {sources} {source_count_label} · {findings} {finding_count_label}</p>{scope_card}<p class="planning-note"><strong>Calibration</strong> · {_h(calibration)}</p><p class="planning-note">{_h(planning_note)}</p></div><div class="coverage-card"><h2>Evidence coverage</h2><p>{_h(coverage_copy)}</p>{coverage_rows}</div></section>
+  <header class="page-head"><span class="status">{_h(status_label)}</span><h1>{_h(panel["panel_name"])}</h1><p class="page-context">Synthetic (AI) audience panel · {_h(scope["category"])} · v{_h(panel["version"])}</p></header>
+  <p class="panel-counts">{count_summary}</p>
+  <section class="segment-summary"><h2>Audience segments</h2><ul class="segment-overview">{segment_overview}</ul></section>
+  <section class="panel-roster"><h2>{"Planning profiles" if provisional else "Persona profiles"}</h2><div class="profile-stack">{"".join(profile_cards)}</div></section>
+  <section class="section evidence-layout"><div class="panel-intro"><h2>Who this panel represents</h2><p>{_h(scope["audience"])}</p><p>{_h(hero_copy)}</p>{scope_card}<p class="planning-note"><strong>Calibration</strong> · {_h(calibration)}</p><p class="planning-note">{_h(planning_note)}</p></div><div class="coverage-card"><h2>Evidence coverage</h2><p>{_h(coverage_copy)}</p>{coverage_rows}</div></section>
   {f'<section class="section"><h2>Research findings</h2><div class="source-grid">{findings_cards}</div></section>' if findings_cards else ""}
-  <section class="section"><div class="section-title"><div><h2>{"Planning profiles" if provisional else "Reusable grounded profiles"}</h2></div><p>Each profile combines one archetype with one buying situation. Exceptions are shown where omnibus evidence cannot independently establish the distinction.</p></div><div class="profile-stack">{"".join(profile_cards)}</div></section>
   <section class="section"><div class="section-title"><div><h2>What the research could not establish</h2></div><p>Gaps remain visible so a plausible profile is never mistaken for observed prevalence or predicted response.</p></div><div class="gap-grid">{gap_cards}</div></section>
   <section class="section"><div class="section-title"><div><h2>The segments</h2></div><p>Each segment records why it exists, what it needs, what it resists, and what that means for creative.</p></div><div class="segment-grid">{segment_cards}</div></section>
   <section class="section"><div class="section-title"><div><h2>What this panel may and may not support</h2></div></div><div class="boundary-grid"><div class="boundary allowed"><h3>Allowed uses</h3><ul>{_items(panel["governance"]["allowed_uses"], "No allowed uses recorded")}</ul></div><div class="boundary excluded"><h3>Excluded uses</h3><ul>{_items(panel["governance"]["excluded_uses"], "No excluded uses recorded")}</ul></div></div></section>

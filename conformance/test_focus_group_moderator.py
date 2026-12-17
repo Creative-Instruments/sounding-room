@@ -482,11 +482,46 @@ class FocusGroupModeratorTests(unittest.TestCase):
         embedded = re.search(r'id="report-data">([\s\S]+?)</script>', html)[1]
         self.assertIn(r"\u003c/script>", embedded)
         self.assertEqual(json.loads(embedded)["stimulus"], hostile)
+        self.assertEqual(json.loads(embedded)["speaking_time"], summary["speaking_time"])
         people = {p["participant_id"]: p for p in summary["participants"]}
         titles = {t["topic_id"]: t["title"] for t in summary["discussion_guide"]}
         rows = list(csv.DictReader(StringIO(transcript_csv(summary, people, titles))))
         self.assertEqual(rows[1]["Speaker"], "'=1+1")
         self.assertEqual(rows[1]["Thought privately"], hostile)
+        share = summary["speaking_time"]["participants"]["participant-1"]["word_share"]
+        self.assertEqual(rows[0]["Participant word share (%)"], "")
+        self.assertEqual(rows[1]["Participant words (session)"], str(share["count"]))
+        self.assertEqual(rows[1]["Total participant words (session)"], str(share["n"]))
+        self.assertEqual(rows[1]["Participant word share (%)"], str(share["percent"]))
+
+    def test_debrief_shows_only_a_note_for_a_dominant_speaker(self):
+        summary = aggregate(*fictional_session())
+        seats = summary["speaking_time"]["participants"]
+        shares = [seat["word_share"] for seat in seats.values()]
+        self.assertLess(max(share["percent"] for share in shares), 40)
+        for counts, displayed_share in (
+            (None, None),
+            ((4000, 2000, 2000, 2000), None),
+            ((0, 0, 0, 0), None),
+            ((5000, 2000, 2000, 1000), "50%"),
+            ((4001, 1999, 2000, 2000), "just over 40%"),
+        ):
+            with self.subTest(counts=counts):
+                if counts is not None:
+                    total = sum(counts)
+                    for share, count in zip(shares, counts):
+                        share.update(count=count, n=total,
+                                     percent=round(100 * count / total, 1) if total else None)
+                summary["participants"][0]["display_name"] = "Inez & team"
+                debrief = render(summary).split('id="debrief"', 1)[1].split("</section>", 1)[0]
+                for clutter in ("Speaking balance", "Floor share", "<meter", "Word share", "even split"):
+                    self.assertNotIn(clutter, debrief)
+                self.assertEqual(debrief.count("Room balance note"), int(displayed_share is not None))
+                if displayed_share:
+                    self.assertIn(f"Inez &amp; team accounted for {displayed_share} of words spoken.", debrief)
+                    self.assertIn("What went unsaid", debrief)
+                else:
+                    self.assertNotIn("words spoken", debrief)
 
     def test_html_contract_open_transcript_five_tabs_and_print(self):
         summary = aggregate(*fictional_session())

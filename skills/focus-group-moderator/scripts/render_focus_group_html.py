@@ -43,7 +43,8 @@ body .fg-tabs { margin:0; padding-inline:4px; gap:32px }
 h3 { font-size:1.375rem; line-height:1.25 }
 .fg-pane h3 { margin:24px 0 8px }
 .fg-pane h4 { margin:16px 0 4px }
-.fg-verdict { max-width:76ch; font-size:var(--subhead); margin:0 0 12px }
+.fg-verdict { max-width:90ch; font-size:var(--subhead); margin:0 0 12px }
+.fg-balance-note { max-width:78ch; margin:0 0 16px; padding:.5rem .75rem; border-inline-start:2px solid var(--line-strong); color:var(--slate); font-size:var(--small) }
 .fg-metrics { grid-area:metrics; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; border-block:1px solid var(--line-strong) }
 .fg-metric { padding:.65rem 1rem .65rem 0 }
 .fg-metric + .fg-metric { border-inline-start:1px solid var(--line); padding-inline-start:1rem }
@@ -278,6 +279,21 @@ def findings(rows, locations):
     return '<ul class="fg-list">' + "".join(items) + '</ul>'
 
 
+def room_balance_note(speaking_time, people):
+    shares = speaking_time["participants"]
+    identifier = max(people, key=lambda seat: shares[seat]["word_share"]["count"])
+    share = shares[identifier]["word_share"]
+    if share["count"] * 5 <= share["n"] * 2:
+        return ""
+    amount = percentage(share) if share["percent"] > 40 else "just over 40%"
+    name = text(people[identifier]["display_name"])
+    return (
+        f'<p class="fg-balance-note"><strong>Room balance note</strong> '
+        f'{name} accounted for {amount} of words spoken. '
+        'Check “What went unsaid” for concerns from quieter participants.</p>'
+    )
+
+
 def executive(summary, people, locations, divergence_detail):
     count = summary["participant_count"]
     divergence = summary["private_public_divergence"]
@@ -285,6 +301,7 @@ def executive(summary, people, locations, divergence_detail):
     pushbacks = summary["peer_pushback"]
     group = summary["mode"] == "focus_group"
     spoken = sum(row["spoken_turns"] for row in summary["speaking_time"]["participants"].values())
+    balance_note = room_balance_note(summary["speaking_time"], people) if group else ""
     cards = "".join((
         metric_card("Participants", count,
                     f"{count} simulated {'personas' if group else 'persona'} · {count} of {count} invited"),
@@ -348,6 +365,7 @@ def executive(summary, people, locations, divergence_detail):
     target_line = f'<p class="fg-caption">Stance toward {text(target)}</p>' if target != summary["stimulus"].strip() else ""
     return f"""
       <p class="fg-verdict">{verdict}</p>
+      {balance_note}
       <div class="fg-debrief-layout">
         <dl class="fg-metrics">{cards}</dl>
         <div class="fg-context">{stimulus}<div><h3>Who was in the room</h3><ul class="fg-roster">{roster}</ul></div></div>
@@ -507,20 +525,24 @@ def transcript_csv(summary, people, titles):
     stream = StringIO(newline="")
     writer = csv.writer(stream)
     writer.writerow(["Discussion topic", "Round", "Speaker", "Segment or role", "Speaking style",
-                     "Response", "Public stance", "Said aloud", "Thought privately", "Dissonance", "In reply to"])
+                     "Response", "Public stance", "Said aloud", "Thought privately", "Dissonance", "In reply to",
+                     "Participant words (session)", "Total participant words (session)", "Participant word share (%)"])
+    shares = summary["speaking_time"]["participants"]
     for round_ in summary["rounds"]:
         topic = csv_cell(titles[round_["topic_id"]])
         writer.writerow([topic, round_["round"], "Moderator", "", "", "Asked", "",
-                         csv_cell(round_["moderator"]), "", "", ""])
+                         csv_cell(round_["moderator"]), "", "", "", "", "", ""])
         for turn in round_["turns"]:
             person = people[turn["participant_id"]]
             peer = people.get(turn["responding_to"])
+            share = shares[turn["participant_id"]]["word_share"]
             writer.writerow([
                 topic, round_["round"], csv_cell(person["display_name"]), csv_cell(role(person)),
                 LABELS[person["disposition"]], "Spoke" if turn["public_utterance"] else "Passed",
                 LABELS.get(turn["stance_now"], ""), csv_cell(turn["public_utterance"] or ""),
                 csv_cell(turn["private_thought"]), turn["dissonance"].capitalize(),
                 csv_cell(peer["display_name"]) if peer else "",
+                share["count"], share["n"], share["percent"],
             ])
     return stream.getvalue()
 
@@ -550,7 +572,7 @@ def render(summary):
     downloads = """
       <dl class="fg-downloads">
         <div><dt><a class="fg-download" id="download-csv" download="focus-group-transcript.csv">Download transcript CSV</a></dt>
-        <dd>Every question, spoken response, pass, and simulated private reaction in discussion order.</dd></div>
+        <dd>Every question, spoken response, pass, and simulated private reaction in discussion order, with session word totals and shares by participant.</dd></div>
         <div><dt><a class="fg-download" id="download-json" download="focus-group-summary.json">Download full summary JSON</a></dt>
         <dd>The discussion guide, transcript, participant journeys, and summary metrics.</dd></div>
       </dl>

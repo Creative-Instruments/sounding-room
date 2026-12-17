@@ -68,6 +68,24 @@ def render_research_report(*args, **kwargs):
 class PanelResearchReportTests(unittest.TestCase):
     maxDiff = None
 
+    def test_panel_review_surfaces_personas_between_segments_and_evidence(self):
+        documents = self.documents()
+        panel = documents["panel"]
+        panel["persona_archetypes"][0]["display_name"] = "Fictional buyer <Ops>"
+        html = render_panel_review_html(documents["brief"], panel)
+        segment_summary = html.index("<h2>Audience segments</h2>")
+        roster = html.index("<h2>Persona profiles</h2>")
+        coverage = html.index("<h2>Evidence coverage</h2>")
+        self.assertLess(segment_summary, roster)
+        self.assertLess(roster, coverage)
+        self.assertIn('href="#segment-operations-leaders"', html[segment_summary:roster])
+        self.assertIn('id="segment-operations-leaders"', html[coverage:])
+        highlights = html[roster:html.index("<details>", roster)]
+        for phrase in ("Fictional buyer &lt;Ops&gt;", "Director or VP responsible for operating efficiency",
+                       "Reduce coordination load", "Implementation disruption", "A replacement initiative is funded"):
+            self.assertIn(phrase, highlights)
+        self.assertNotIn("Fictional buyer <Ops>", html)
+
     def panel_review_cli_args(
         self, root: Path, documents: dict[str, dict[str, object]], *, label: str
     ) -> list[str]:
