@@ -67,7 +67,7 @@ Community posts, reviews, and social engagement can show language and recurring 
 2. **Choose research questions and sources.** It maps each research question to sources that can answer it and lists questions for which no adequate source is available.
 3. **Check every source.** It reviews whether the source actually matches the audience, is recent enough, explains its method, and is allowed to be used.
 4. **Connect findings to sources.** Every need, objection, decision factor, and audience description must link to a source that passed the tool's checks. When sources disagree, the panel report shows both findings.
-5. **Build audience profiles.** The tool combines only role, context, mindset, and buying-situation details that the research supports. It does not invent a fully detailed fictional person.
+5. **Build audience profiles.** The tool combines only role, context, mindset, and buying-situation details that the research supports. A profile may have a fictional name. Its goals, objections, and buying context stay tied to documented sources, and unsupported details stay unknown.
 6. **Show you the panel before saving it.** You review the segments, profiles, needs, objections, sources, unknowns, and limitations in a human-readable HTML report.
 
 Once approved, the panel can be saved and reused for later tests. The original version is never silently edited; a refresh creates a new version.
@@ -116,7 +116,12 @@ Explicitly ask for this when you need a rough answer right away. SoundingRoom us
 
 ## Where to go next
 
-- [Build a reusable audience panel](build-an-audience-panel.md)
+- [Audience Panel Builder](build-an-audience-panel.md)
+- [Ask the Panel](../../skills/ask-the-panel/README.md)
+- [Focus Group Moderator](../../skills/focus-group-moderator/README.md)
+- [Content Simulator](../../skills/content-simulator/README.md)
+- [Crisis Simulator](../../skills/crisis-simulator/README.md)
+- [Ad Testing Lab](test-ads.md)
+- [Agency Platform Deployment](agency-platform-deployment.md)
 - [Test ads without audience research](build-an-audience-without-research.md)
-- [Test a finished set of ads](test-ads.md)
 - [Technical and research documentation](../README.md#for-researchers-and-technical-reviewers)

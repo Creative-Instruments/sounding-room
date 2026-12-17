@@ -890,7 +890,7 @@ def _render_plain_panel_review_html(
         rendered = escape(value.replace("\\|", "|"))
         rendered = re.sub(
             r"\[([^\]]+)\]\((https?://[^)]+)\)",
-            r'<a href="\2" target="_blank" rel="noreferrer">\1 <span aria-hidden="true">↗</span></a>',
+            r'<a href="\2" target="_blank" rel="noreferrer">\1</a>',
             rendered,
         )
         rendered = re.sub(r"`([^`]+)`", r"<code>\1</code>", rendered)

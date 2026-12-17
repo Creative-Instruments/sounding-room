@@ -19,6 +19,7 @@ duckdb = ["duckdb>=1.1"]
 ssr = ["numpy>=1.26", "sentence-transformers>=3.0"]
 concordia = ["gdm-concordia>=2.4,<3.0"]
 excel = ["openpyxl>=3.1"]
+outcomes = ["numpy>=1.26", "openpyxl>=3.1"]
 all = ["duckdb>=1.1", "numpy>=1.26", "sentence-transformers>=3.0", "gdm-concordia>=2.4,<3.0", "openpyxl>=3.1"]
 
 [tool.setuptools]
@@ -28,7 +29,8 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 # Map the assets into the wheel at build time without staging files in soundingroom/.
-# Outcome preparation verifies the complete sealed release inventory.
+# Build releases from a clean source archive. CI compares this globbed bundle
+# against the exact sealed inventory before accepting it.
 "soundingroom._bundle" = [
     "skills/**/*.b85",
     "skills/**/*.css",

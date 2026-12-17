@@ -84,6 +84,10 @@ class PanelResearchReportTests(unittest.TestCase):
         for phrase in ("Fictional buyer &lt;Ops&gt;", "Director or VP responsible for operating efficiency",
                        "Reduce coordination load", "Implementation disruption", "A replacement initiative is funded"):
             self.assertIn(phrase, highlights)
+        source = documents["brief"]["evidence_sources"][0]
+        first_disclosure = html[html.index("<details>", roster):html.index("</details>", roster)]
+        self.assertIn(f'href="#source-{source["evidence_id"]}">{source["source_label"]}</a>', first_disclosure)
+        self.assertIn(f'id="source-{source["evidence_id"]}"', html[coverage:])
         self.assertNotIn("Fictional buyer <Ops>", html)
 
     def panel_review_cli_args(

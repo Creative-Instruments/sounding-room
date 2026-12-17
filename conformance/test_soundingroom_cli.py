@@ -445,13 +445,30 @@ class InstallTests(unittest.TestCase):
     def test_directory_and_config_symlinks_are_refused_even_with_force(self):
         self.project.mkdir()
         (self.project / ".claude").symlink_to(self.home, target_is_directory=True)
-        self.run_install("--target", "claude", "--project-dir", self.project, "--force", expected=1)
+        result = self.run_install("--target", "claude", "--project-dir", self.project, "--force", expected=1)
+        self.assertIn(f"Symlinked directory is not supported for safety ({self.project / '.claude'})",
+                      result["error"])
+        self.assertIn("--project-dir", result["error"])
         self.assertEqual(list(self.home.iterdir()), [])
         (self.project / ".cursor").mkdir()
         (self.project / ".cursor/mcp.json").symlink_to(self.home / "missing.json")
         self.run_install("--target", "cursor", "--project-dir", self.project, "--force", expected=1)
         self.assertFalse((self.project / ".cursor/skills").exists())
         self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_mcp_install_warns_about_transient_uv_executable(self):
+        for relative in ("uv/cache/env/bin/python", "uv/archive-v0/env/bin/python"):
+            with self.subTest(relative=relative), patch("soundingroom.install.sys.executable", str(self.root / relative)):
+                args = ("--target", "cursor", "--project-dir", str(self.project), "--dry-run")
+                report = self.run_install(*args)
+                warning, = report["warnings"]
+                self.assertIn("transient uv cache", warning)
+                self.assertIn("persistent Python environment", warning)
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    self.assertEqual(0, main(["install", *args]))
+                self.assertIn(f"Warning: {warning}", stdout.getvalue())
+                self.assertFalse(self.project.exists())
 
 
 class RunnerTests(unittest.TestCase):

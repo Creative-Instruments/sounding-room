@@ -37,8 +37,14 @@ def _directory(path: Path, option: str) -> Path:
 
 def _check_path(path: Path, *, directory: bool = False) -> None:
     for parent in reversed(path.parents):
-        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+        if parent.is_symlink():
+            raise ValueError(f"Symlinked directory is not supported for safety ({parent}). "
+                             "Use --scope project --project-dir with a real project directory, or use a real destination.")
+        if parent.exists() and not parent.is_dir():
             raise ValueError(f"Expected a regular directory at {parent}.")
+    if path.is_symlink() and (directory or path.is_dir()):
+        raise ValueError(f"Symlinked directory is not supported for safety ({path}). "
+                         "Use --scope project --project-dir with a real project directory, or use a real destination.")
     if path.is_symlink() or (path.exists() and not (path.is_dir() if directory else path.is_file())):
         raise ValueError(f"Refusing to write through a link or incompatible path at {path}.")
 
@@ -215,6 +221,16 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
         configs[path] = _configuration(path, entry, force=force)
         mcp[str(path)] = {"mcpServers": {"soundingroom": entry}}
 
+    warnings = []
+    if mcp:
+        executable = Path(sys.executable)
+        for candidate in (executable, executable.resolve()):
+            parts = tuple(part.casefold() for part in candidate.parts)
+            if "archive-v0" in parts or ("uv", "cache") in zip(parts, parts[1:]):
+                warnings.append("This Python executable is in a transient uv cache. Install SoundingRoom into "
+                                "a persistent Python environment before writing MCP configuration.")
+                break
+
     if not dry_run:
         for path, source in copies.items():
             _atomic_write(path, source.read_bytes(), stat.S_IMODE(source.stat().st_mode))
@@ -224,7 +240,7 @@ def install(*, target: str, scope: str, project_dir: Path | None, workspace_root
 
     return {
         "dry_run": dry_run, "targets": list(targets), "scope": scope,
-        "files": [str(path) for path in (*copies, *configs)], "mcp": mcp,
+        "files": [str(path) for path in (*copies, *configs)], "mcp": mcp, "warnings": warnings,
     }
 
 
@@ -236,4 +252,5 @@ def format_install(report: dict) -> str:
         lines.append(f"\nMCP entry for {path}\n{json.dumps(config, indent=2)}")
     if report["mcp"]:
         lines.append("\nGenerated MCP entries use local absolute paths. Keep them local and use a persistent Python environment.")
+    lines.extend(f"Warning: {warning}" for warning in report["warnings"])
     return "\n".join(lines)

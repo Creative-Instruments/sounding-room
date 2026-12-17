@@ -58,6 +58,7 @@ jobs:
           python3 -m pip install -r skills/audience-data-lab/requirements-private-data.txt
           python3 -m pip install -r skills/real-world-outcome-data-prep/requirements-outcome-data-prep.txt
           python3 -m pip install numpy==2.4.2 scipy==1.17.0 openpyxl==3.1.5
+          python3 -m pip install 'setuptools>=77' wheel
 
       - name: Verify closed CI partition inventory
         run: python3 conformance/ci_fast_validation.py verify-inventory
@@ -68,8 +69,12 @@ jobs:
       - name: Run workflow contract guards
         run: python3 conformance/ci_fast_validation.py run workflow-contracts
 
-      - name: Run private-stage smoke suite
-        run: python3 conformance/ci_fast_validation.py run smoke
+      - name: Run smoke suite and verify standalone wheel parity from a clean archive
+        run: |
+          snapshot="$(mktemp -d)"
+          git archive HEAD | tar -xf - -C "$snapshot"
+          cd "$snapshot"
+          python3 conformance/ci_fast_validation.py run smoke
 
       - name: Run SoundingRoom skill conformance
         run: python3 conformance/ci_fast_validation.py run sounding-room-skills

@@ -92,6 +92,7 @@ def render_dashboard_panel_review_html(
         row["persona_archetype_id"]: row for row in specificity["profiles"]
     }
     segment_names = {segment["segment_id"]: segment["name"] for segment in panel["segments"]}
+    source_labels = {source["evidence_id"]: source["source_label"] for source in brief["evidence_sources"]}
     profile_cards: list[str] = []
     for profile in panel["grounded_context_profiles"]:
         archetype = archetypes[profile["persona_archetype_id"]]
@@ -117,6 +118,12 @@ def render_dashboard_panel_review_html(
             f'<div class="provenance-row"><span>{_h(row["attribute"])}</span><span>{_h(row["value"])}</span><code>{_h(row["status"])}</code></div>'
             for row in profile["context_attribute_provenance"]
         )
+        citations = " · ".join(
+            f'<a href="#source-{_h(evidence_id)}">{_h(source_labels[evidence_id])}</a>'
+            for evidence_id in archetype["evidence_ids"]
+            if evidence_id in source_labels
+        )
+        source_summary = f'<p><strong>Sources</strong> · {citations}</p>' if citations else ""
         profile_cards.append(
             f'''<article class="profile-card">
               <header>
@@ -127,6 +134,7 @@ def render_dashboard_panel_review_html(
               <dl class="profile-highlights">{highlights}</dl>
               {exception_html}
               <details><summary>Evidence and buying context</summary>
+                {source_summary}
                 <p><strong>Evidence strength</strong> · {_h(archetype["evidence_strength"])}</p>
                 <p><strong>Buying situation</strong> · {_h(snapshot["decision_context"])}</p>
                 <div class="profile-columns">

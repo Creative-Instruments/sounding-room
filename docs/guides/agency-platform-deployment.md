@@ -22,9 +22,14 @@ soundingroom install --target codex --scope project
 
 Use `--scope project` for one project or `--scope user` for skills shared across projects. The coding targets are `claude`, `codex`, `gemini`, and `cursor`. Use `all` for all four. Cursor also gets MCP configuration. To configure MCP for Claude Desktop, select `claude-desktop` explicitly. Claude Desktop and user-scope installs that include Cursor require an existing workspace via `--workspace-root /path/to/agency-runs`. See `soundingroom install --help` for the options.
 
-The installer uses absolute paths to the current Python environment and workspace in generated MCP entries. Run it from a persistent Python environment and keep those entries local. Use the documented sample configs as templates for a team. An existing SoundingRoom entry with different settings requires `--force` to replace. Other servers’ settings are preserved.
+The installer uses absolute paths to the current Python environment and workspace in generated MCP entries. Run it from a persistent Python environment and keep those entries local. Use the documented sample configs as templates for a team. An existing SoundingRoom entry with different settings requires `--force` to replace. Other servers’ settings are preserved. The installer upgrades SoundingRoom skill files in place and preserves extra files, while `--force` lets it merge those files into an existing directory owned by another skill.
 
-The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Run `soundingroom outcomes --list` to see the available actions.
+The installer copies skills into the host’s native folders. Those copies omit the sealed SoundingRoom runtime root. For audited Real-World Outcome Data Prep runs, use the `soundingroom outcomes` commands, which execute against the sealed runtime bundled in the wheel or the full release checkout. Install the wheel with the `outcomes` extra to include NumPy and openpyxl.
+
+```bash
+pip install "soundingroom[outcomes] @ git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0"
+soundingroom outcomes --list
+```
 
 For plugin installation through the host, use the following routes.
 
@@ -66,13 +71,13 @@ Check package and run permissions before sharing. Keep raw CRM exports in a rest
 Use Python 3.11 or newer. Choose Python 3.12 or newer when using Concordia. The standalone wheel includes the skills and runtime resources. Try the CLI on demand with `uvx` without cloning the project.
 
 ```bash
-uvx --from git+https://github.com/Creative-Instruments/sounding-room.git soundingroom doctor
+uvx --from git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0 soundingroom doctor
 ```
 
 For a persistent install, run the following in your active virtual environment.
 
 ```bash
-pip install git+https://github.com/Creative-Instruments/sounding-room.git
+pip install git+https://github.com/Creative-Instruments/sounding-room.git@v2.3.0
 soundingroom doctor
 ```
 
@@ -84,6 +89,8 @@ soundingroom setup --with ssr,duckdb,concordia --venv "$HOME/.soundingroom/venv"
 ```
 
 Pass a comma-separated list to `--with` or repeat the flag. The supported names are `sum`, `ssr`, `duckdb`, `concordia`, `excel`, and `all`. The `all` option selects all five modules. Add `--json` for a machine-readable setup plan or result. For commands that need the power modules, run from the Python environment containing those packages. Install the SoundingRoom wheel into that environment if you want to run its entry points there. Inspect the power environment from the main CLI with `soundingroom doctor --venv "$HOME/.soundingroom/venv" --json`.
+
+Build release wheels from a clean `git archive` or the sealed release ZIP. CI verifies the complete installed bundle against the release manifest, including its sealed content hashes.
 
 From a release checkout, run `python3 -m soundingroom doctor` directly. Use `pip install -e .` if you want an editable install for development.
 
