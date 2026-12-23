@@ -57,11 +57,6 @@ they would screenshot, mock, or use against you publicly.</dd></div>
 </dl>
 </details>"""
 STYLES = """
-:root {
-  --ledger-ink: #111111; --paper-blue: #ffffff; --trace-blue: #555568;
-  --valid-teal: #0000ee; --line-strong: #93b4ff; --surface-muted: #f1f4ff;
-  --line: #d8dced; --review-amber: #9b671f; --invalid-red: #b64d57;
-}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper-blue); color: var(--ledger-ink);
        font: 1rem/1.55 "Public Sans", system-ui, sans-serif; }
@@ -84,8 +79,7 @@ nav { display: flex; gap: .5rem; flex-wrap: wrap; border-block: 1px solid var(--
       padding: 8px 0; }
 nav a { text-decoration: none; color: var(--trace-blue); padding: 8px 12px;
         border-radius: .2rem; font-size: .88rem; font-weight: 600; }
-nav a[aria-selected=true], nav a:hover { color: var(--valid-teal); background: var(--surface-muted); }
-:focus-visible { outline: 2px solid var(--valid-teal); outline-offset: 3px; }
+nav a[aria-selected=true], nav a:hover { color: var(--violet); box-shadow: inset 0 -3px var(--fuchsia); }
 section { padding: 24px 0; }
 [hidden] { display: none !important; }
 .lede { font-size: clamp(1.03rem, 2vw, 1.23rem); max-width: 72ch; white-space: pre-wrap; }
@@ -103,7 +97,7 @@ section { padding: 24px 0; }
 .count { font-weight: 700; }
 .bar { width: 7rem; height: .5rem; margin-right: .5rem; vertical-align: .1rem; }
 .bar rect:first-child { fill: var(--line); }
-.bar rect:last-child { fill: var(--invalid-red); }
+.bar rect:last-child { fill: var(--negative-bar); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; text-align: left; }
 th, td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -113,7 +107,7 @@ select, input[type=search] { color: inherit; background: var(--paper-blue); bord
 label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .meter-line { display: block; white-space: nowrap; }
 .branch { margin-top: 24px; }
-.flag { color: var(--review-amber); }
+.flag { color: var(--negative); }
 .flag q { color: var(--ledger-ink); white-space: pre-wrap; }
 .report-key { border-block: 1px solid var(--line); padding-block: 16px; margin-bottom: 24px; }
 .report-key dl, .report-key dd { margin: 0; }
@@ -121,8 +115,8 @@ label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; 
 .report-key dt { font-weight: 700; }
 .verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
 .draft-copy { margin-bottom: 20px; }
-.draft-copy mark { background: color-mix(in srgb, var(--signal-red) 24%, var(--paper));
-                   color: var(--ink); print-color-adjust: exact; }
+.draft-copy mark { background: var(--negative-tint);
+                   color: var(--negative); print-color-adjust: exact; }
 .draft-flags { margin-bottom: 0; }
 .draft-flags li + li { margin-top: 4px; }
 .response-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
@@ -307,14 +301,15 @@ def risk_meter(summary):
 
 def delta(value, before, after):
     style = "higher" if value > 0 else ("lower" if value < 0 else "")
+    bar_class = "negative-bar" if value > 0 else "positive-bar"
     unit = f"{risk_count(before)} → {risk_count(after)}"
     if min(before["respondents"], after["respondents"]) >= 20:
         unit = f"{value:+.1f} pp · {unit}"
     width = min(abs(value), 100) / 2
     start = 50 - width if value < 0 else 50
     return (f'<span class="{style}">{unit}<svg class="change" viewBox="0 0 100 12" aria-hidden="true">'
-            f'<path d="M0 6H100 M50 0V12" stroke="#aaa69d"/>'
-            f'<rect x="{start}" y="2" width="{width}" height="8" fill="currentColor"/></svg></span>')
+            f'<path d="M0 6H100 M50 0V12" stroke="var(--line-strong)"/>'
+            f'<rect class="{bar_class}" x="{start}" y="2" width="{width}" height="8"/></svg></span>')
 
 
 def ranks(entries, empty, denominator=None, label="panelist"):
@@ -669,9 +664,11 @@ def render(report):
 <title>{h(report["title"])} | SoundingRoom</title>
 <style>{STYLES}{soundingroom.stylesheet()}
 body .kpi {{font-size:var(--title)}}
-#brief .brief-summary .card:last-child {{background:var(--ink);color:var(--paper)}}
-#brief .brief-summary .card:last-child .eyebrow {{color:var(--signal-red)}}
-.meter-line {{padding:8px;background:color-mix(in srgb,var(--crimson) var(--risk),transparent)}}
+#brief .brief-summary .card:last-child {{background:var(--violet);color:var(--paper)}}
+#brief .brief-summary .card:last-child .eyebrow {{color:var(--lime)}}
+.change .positive-bar {{fill:var(--positive-bar)}}
+.change .negative-bar {{fill:var(--negative-bar)}}
+.meter-line {{padding:8px;background:color-mix(in srgb,var(--negative-tint) var(--risk),var(--surface))}}
 .change {{display:block;width:100px;height:12px;margin:4px 0}}
 .table-wrap table {{min-width:920px;overflow-wrap:normal}}
 body .engine,small {{font-size:var(--small)}}

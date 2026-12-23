@@ -1,6 +1,6 @@
 {
   "name": "sounding-room",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Ten SoundingRoom skills cover audience data, reusable panels, messaging feedback, moderated focus groups, content simulation, crisis rehearsal with optional subscription-backed Concordia, model-conditional ad screening, campaign outcome prep, SoundingRoom Help, and SoundingRoom Mode. The soundingroom-agent delegate supports end-to-end workflows.",
   "author": {
     "name": "Creative Instruments",

@@ -47,16 +47,11 @@ from content_simulator_lib import (  # noqa: E402
     read_text,
 )
 
-POLARITY_COLORS: dict[str, str] = {
-    "primary_goal": "#125f53", "positive": "#5b9d8d",
-    "neutral": "#ada99e", "negative": "#ac3544",
-}
-
 POLARITY_SHADES: dict[str, tuple[str, ...]] = {
-    "primary_goal": ("#125f53", "#167869", "#35867d"),
-    "positive": ("#5b9d8d", "#76b2a3", "#97c7b6"),
-    "neutral": ("#ada99e", "#d1cbbf"),
-    "negative": ("#cd7370", "#ac3544", "#862238"),
+    "primary_goal": ("#240D68", "#6A55AE", "#A99BD6"),
+    "positive": ("#6F9F12", "#3F5C0A", "#ADF12A"),
+    "neutral": ("#96825F", "#C9B79D"),
+    "negative": ("#D000AD", "#A00085", "#F87FE1"),
 }
 
 
@@ -131,7 +126,7 @@ def _assign_action_colors(actions: Sequence[Mapping[str, Any]]) -> dict[str, str
     colors: dict[str, str] = {}
     for action in actions:
         pol = str(action.get("polarity", "neutral"))
-        palette = POLARITY_SHADES.get(pol, ("#8d96ad",))
+        palette = POLARITY_SHADES.get(pol, ("#9C95AB",))
         idx = buckets.get(pol, 0)
         colors[action["id"]] = palette[idx % len(palette)]
         buckets[pol] = idx + 1
@@ -151,7 +146,7 @@ def _render_stacked_svg_bar(
         if share <= 0:
             continue
         w = max(share * 100.0, 0.4)
-        color = action_colors.get(item["id"], "#8d96ad")
+        color = action_colors.get(item["id"], "#9C95AB")
         title_txt = _esc(f"{item['label']}: {item['pct']:.1f}% ({item['count']})")
         rects.append(
             f'<rect x="{x:.2f}" y="0" width="{w:.2f}" height="24" fill="{_esc(color)}">'
@@ -159,7 +154,7 @@ def _render_stacked_svg_bar(
         )
         x += share * 100.0
     if not rects:
-        rects.append('<rect x="0" y="0" width="100" height="24" fill="#d8dced"></rect>')
+        rects.append('<rect x="0" y="0" width="100" height="24" fill="#D5D0DC"></rect>')
     return (
         f'<svg class="stacked-bar-svg" viewBox="0 0 100 24" preserveAspectRatio="none" '
         f'role="img" aria-label="{_esc(aria_label)}">'
@@ -1145,8 +1140,8 @@ def _render_attention_tab(entries, plan, generated_at, run_dir) -> str:
     <section id="tab-attention" class="tab-panel" hidden>
       <div class="attention-intro">
         <h2>Attention Heatmap</h2>
-        <div class="attention-legend"><span>Less predicted attention</span><i aria-hidden="true"></i><span>More predicted attention</span></div>
-        <p class="section-note">Use the cool-to-warm colors to see whether attention lands on the intended focal point.
+        <p class="attention-legend">On blue-to-red overlays, yellow and red indicate more predicted attention.</p>
+        <p class="section-note">Check whether the predicted attention lands on the intended focal point.
           Added after panel reactions on {_esc(date_label)}. Scores use only the panel reactions.</p>
       </div>
       {"".join(cards)}
@@ -1329,16 +1324,6 @@ def render_simulation_html(
   <title>SoundingRoom · Content Simulator — {_esc(results['title'])}</title>
   <style>
     :root {{
-      --ledger-ink: #111111;
-      --paper-blue: #ffffff;
-      --trace-blue: #555568;
-      --valid-teal: #0000ee;
-      --line-strong: #93b4ff;
-      --surface-muted: #f1f4ff;
-      --line: #d8dced;
-      --review-amber: #9b671f;
-      --invalid-red: #b64d57;
-      --surface: #ffffff;
       --shadow: 0 8px 24px rgba(17, 17, 17, 0.06);
       --sans: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --display: "DM Serif Display", Georgia, serif;
@@ -1355,13 +1340,12 @@ def render_simulation_html(
       text-rendering: optimizeLegibility;
     }}
     button, select, input {{ font: inherit; }}
-    :focus-visible {{ outline: 3px solid var(--valid-teal); outline-offset: 2px; }}
     .shell {{ width: min(100% - 2rem, 1360px); margin-inline: auto; }}
 
     /* Header */
     .study-header {{
-      background: var(--ledger-ink);
-      color: #ffffff;
+      background: var(--paper);
+      color: var(--ink);
       padding: 1.5rem 0 20px;
     }}
     .header-grid {{
@@ -1383,21 +1367,21 @@ def render_simulation_html(
     }}
     .decision-q {{
       margin: 12px 0 0;
-      color: #d6dbf0;
+      color: var(--slate);
       font-size: 0.95rem;
       max-width: 760px;
     }}
     .study-meta {{
       margin: 0;
       padding: 0;
-      border-top: 1px solid #444458;
+      border-top: 1px solid var(--line);
     }}
     .study-meta div {{
       display: grid;
       grid-template-columns: 6.8rem minmax(0, 1fr);
       gap: 0.75rem;
       padding: 8px 0;
-      border-bottom: 1px solid #333344;
+      border-bottom: 1px solid var(--line);
     }}
     .study-meta dt {{
       color: var(--line-strong);
@@ -1475,7 +1459,7 @@ def render_simulation_html(
       padding: 16px 20px;
       box-shadow: var(--shadow);
     }}
-    .kpi-primary {{ border-color: var(--line-strong); background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%); }}
+    .kpi-primary {{ border-color: var(--line-strong); background: var(--surface); }}
     .kpi-label {{ font-size: var(--small); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--trace-blue); }}
     .kpi-value {{ font-family: var(--display); font-size: 2.15rem; line-height: 1.1; margin: 4px 0 0.25rem; color: var(--ledger-ink); }}
     .kpi-neg {{ color: var(--invalid-red); }}
@@ -1507,7 +1491,7 @@ def render_simulation_html(
       margin-bottom: 20px;
       box-shadow: var(--shadow);
     }}
-    .card-winner {{ border: 1.5px solid var(--valid-teal); }}
+    .card-winner {{ border-color: var(--line-strong); }}
     .card-top {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 12px; }}
     .card-rank {{ font-size: var(--small); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--trace-blue); }}
     .card-top h3 {{ margin: 4px 0 0; }}
@@ -1534,13 +1518,13 @@ def render_simulation_html(
       font-weight: 700;
       white-space: nowrap;
     }}
-    .pill-winner {{ background: var(--valid-teal); color: #ffffff; }}
+    .pill-winner, .pill.delta-pos {{ background: var(--positive-tint); color: var(--positive); }}
     .pill-muted {{ background: var(--surface-muted); color: var(--trace-blue); border: 1px solid var(--line); }}
-    .delta-pos {{ background: #e8f1ff; color: var(--valid-teal); border: 1px solid var(--line-strong); }}
-    .delta-neg {{ background: #fdecef; color: var(--invalid-red); border: 1px solid #ebb8be; }}
-    .delta-flat {{ background: #f2f3f7; color: var(--trace-blue); border: 1px solid var(--line); }}
-    .pill-prio-high {{ background: #fdecef; color: var(--invalid-red); }}
-    .pill-prio-medium {{ background: #fbf3e4; color: var(--review-amber); }}
+    .delta-pos {{ color: var(--positive); }}
+    .delta-neg {{ color: var(--negative); }}
+    .delta-flat, .delta-neutral {{ color: var(--caution); }}
+    .pill.delta-neg, .pill-prio-high {{ background: var(--negative-tint); color: var(--negative); }}
+    .pill.delta-flat, .pill.delta-neutral, .pill-prio-medium {{ background: var(--surface-muted); color: var(--caution); }}
     .pill-prio-low {{ background: var(--surface-muted); color: var(--trace-blue); }}
     .chip {{
       display: inline-block;
@@ -1683,7 +1667,7 @@ def render_simulation_html(
       padding: 8px 12px;
       border: 1px solid var(--line);
       border-radius: 6px;
-      background: #ffffff;
+      background: var(--surface);
       color: var(--ledger-ink);
       font-size: var(--small);
     }}
@@ -1724,15 +1708,15 @@ def render_simulation_html(
       align-items: center;
       gap: 8px;
       padding: 8px 16px;
-      border: 1px solid var(--valid-teal);
+      border: 1px solid transparent;
       border-radius: 7px;
-      background: var(--valid-teal);
-      color: #ffffff;
+      background: var(--violet);
+      color: var(--paper);
       font-size: var(--small);
       font-weight: 600;
       cursor: pointer;
     }}
-    .btn-secondary {{ background: #ffffff; color: var(--valid-teal); }}
+    .btn-secondary {{ background: var(--surface); color: var(--violet); border-color:var(--line-strong); }}
     .download-grid {{ display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 12px; }}
     .site-footer {{
       border-top: 1px solid var(--line);
@@ -1746,13 +1730,8 @@ def render_simulation_html(
     body .study-meta dt {{font: 600 var(--small)/1.5 var(--sans)}}
     body .decision-q {{font-size:1.12rem}}
     body .stacked-bar-svg {{border-radius:2px}}
-    body .delta-pos {{color:var(--sage)}}
-    body .delta-neg {{color:var(--crimson)}}
-    body .delta-neutral {{color:var(--slate)}}
-    body .pill.delta-neutral {{background:var(--surface-muted);border:1px solid var(--line)}}
     .tab-panel > *, .variant-grid > * {{min-width:0}}
     .attention-legend {{display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; font-size:var(--small)}}
-    .attention-legend i {{width:7rem; height:.7rem; background:linear-gradient(90deg,#2257b5,#20a59a,#e7c443,#c7383e)}}
     .driver-table thead th {{white-space:normal}}
     .driver-table .scale-anchors td {{font-size:var(--small);color:var(--slate);padding-top:0}}
     .reaction-context {{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}}
@@ -1796,8 +1775,8 @@ def render_simulation_html(
   <header class="study-header">
     <div class="shell header-grid">
       <div>
-        <span class="sim-badge" title="{_esc(SIMULATED_REMINDER)}">Simulated audience readout</span>
         <h1>{_esc(results['title'])}</h1>
+        <span class="sim-badge" title="{_esc(SIMULATED_REMINDER)}">Simulated audience readout</span>
         {f'<p class="decision-q">{_esc(results["decision_question"])}</p>' if results.get("decision_question") else ""}
       </div>
       <dl class="study-meta">

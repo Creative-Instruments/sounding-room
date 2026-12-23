@@ -242,7 +242,7 @@ def render_dashboard_panel_review_html(
     )
 
     css = """
-:root { --ip-blue:#4A63F5; --ip-mint:#CCFBF1; --ip-mint-dark:#0a544d; --body:17px }
+:root { --body:17px }
 .shell { width:var(--frame); margin:auto; font:17px/1.62 var(--sans); font-variant-numeric:tabular-nums }
 .shell :is(h1,h2,h3,h4,p,ul) { margin:0 }
 .shell :is(h4,strong) { font-weight:700 }
@@ -250,10 +250,8 @@ def render_dashboard_panel_review_html(
 .shell p + p, .full-record :is(p,ul) { margin-top:8px }
 .shell ul { padding-left:20px }
 .shell li + li { margin-top:4px }
-.shell a { color:var(--sage); text-underline-offset:4px }
-.shell a:focus-visible { outline-color:var(--ip-blue) }
 .page-head,.section-title,.record-intro { display:flex; align-items:end; justify-content:space-between; gap:32px; margin-bottom:20px }
-.page-head { display:block; padding-top:32px; margin-bottom:24px }
+.page-head { display:block; padding-top:24px; margin-bottom:16px }
 .shell .page-head h1 { font-size:clamp(2rem,4vw,var(--title)); margin:8px 0 }
 .page-head .page-context { max-width:75ch }
 .page-context,.section-title p,.record-intro p { color:var(--slate); max-width:52ch; flex:0 1 42% }
@@ -263,18 +261,18 @@ def render_dashboard_panel_review_html(
 .gap-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)) }
 .shell :is(.panel-intro,.coverage-card,.gap-card,.segment-card,.profile-card,.boundary,.source-card,.record-card,.empty-state) { padding:24px }
 .panel-intro { display:flex; flex-direction:column; align-items:start; gap:16px }
-.shell .panel-counts { padding-block:12px; border-block:1px solid var(--line-strong); font-weight:600 }
-.panel-roster,.segment-summary { margin-block:24px }
+.shell .panel-counts { padding-block:8px; border-block:1px solid var(--line-strong); font-weight:600 }
+.panel-roster,.segment-summary { margin-block:16px }
 .panel-roster h2,.segment-summary h2 { margin-block-end:12px }
 .shell .segment-overview { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:0; padding:0; list-style:none; border-block:1px solid var(--line) }
-.segment-overview li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; margin:0; padding:12px }
+.segment-overview li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; margin:0; padding:8px 12px }
 .segment-overview li + li { margin:0; border-inline-start:1px solid var(--line) }
 .segment-overview a { font-weight:600 }
 .segment-overview span,.profile-role,.profile-card summary { color:var(--slate); font-size:var(--small) }
 .profile-stack { grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); row-gap:48px; align-items:start }
-.shell .profile-card { padding:16px 20px; border-block-start:2px solid var(--ink) }
+.shell .profile-card { padding:16px 20px; border-block-start:2px solid var(--line-strong) }
 .shell .profile-card h3 { font-size:1.75rem; margin:4px 0 }
-.profile-segment { display:inline-block; color:var(--ip-mint-dark); background:var(--ip-mint); padding:4px 8px; font-size:var(--small); font-weight:600 }
+.profile-segment { display:inline-block; color:var(--positive); background:var(--positive-tint); padding:4px 8px; font-size:var(--small); font-weight:600 }
 .profile-highlights { display:grid; gap:8px; margin:12px 0; font-size:.9375rem; line-height:1.4 }
 .profile-highlights div { display:grid; grid-template-columns:7rem minmax(0,1fr); gap:4px 8px }
 .profile-highlights dt { font-weight:600 }
@@ -284,12 +282,12 @@ def render_dashboard_panel_review_html(
 .coverage-row { margin-top:12px }
 .coverage-label,.card-meta,.source-top,.source-meta,.chips { display:flex; justify-content:space-between; align-items:baseline; gap:8px 16px; flex-wrap:wrap }
 .coverage-label { font-size:var(--small) }
-.coverage-label strong { color:var(--ip-mint-dark) }
+.coverage-label strong { color:var(--positive) }
 .coverage-track { height:4px; background:var(--surface-muted); margin-top:4px }
-.coverage-track span { display:block; height:100%; background:var(--sage) }
-.coverage-thin .coverage-track span { background:#a96813 }
-.coverage-thin .coverage-label strong { color:#794907 }
-.coverage-empty .coverage-track { background:#e2e3e7 }
+.coverage-track span { display:block; height:100%; background:var(--positive-bar) }
+.coverage-thin .coverage-track span { background:var(--caution-bar) }
+.coverage-thin .coverage-label strong { color:var(--caution) }
+.coverage-empty .coverage-track { background:var(--line) }
 .coverage-empty .coverage-label strong { color:var(--slate) }
 .scope-list { display:grid;gap:10px;margin:0 }
 .scope-list dt { font-weight:700 }
@@ -305,14 +303,12 @@ def render_dashboard_panel_review_html(
 @container (max-width:720px) { .mini-grid { grid-template-columns:1fr } }
 .card-meta,.inference,.exception,.source-group,.source-url,.attributes { margin-top:16px }
 .status,.source-type,.confidence,.chip { display:inline-block; background:var(--surface-muted); color:var(--slate); padding:4px 8px; border-radius:4px; font:600 var(--small)/1.4 var(--sans) }
-.status,.confidence-high { background:var(--ip-mint); color:var(--ip-mint-dark) }
-.confidence-medium { background:#fff1cc; color:#71470b }
-.provisional .status { background:#fff1cc; color:#71470b }
+.status,.confidence-high { background:var(--positive-tint); color:var(--positive) }
+.confidence-medium { background:var(--surface-muted); color:var(--caution) }
+.provisional .status { background:var(--surface-muted); color:var(--caution) }
 .profile-card details,.provenance-row { padding-top:8px; border-top:1px solid var(--line) }
 summary { cursor:pointer; font-weight:600 }
 .provenance-row { display:grid; grid-template-columns:1fr 2fr 1fr; gap:16px; margin-top:12px; font-size:var(--small) }
-.allowed h3 { color:var(--ip-mint-dark) }
-.excluded h3 { color:var(--crimson) }
 .source-top,.source-meta { margin-bottom:12px }
 .source-meta,.chips { justify-content:start }
 .chips { gap:8px; margin-top:8px }

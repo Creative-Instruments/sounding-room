@@ -32,7 +32,7 @@ PARTITIONS: dict[str, tuple[str, ...]] = {
         "conformance.test_audience_prompt_contracts",
         "conformance.test_release_package",
         "conformance.test_tier4_validation_package.Tier4ValidationPackageTests."
-        "test_authenticates_legacy_v1_and_current_v11_validation_archives",
+        "test_authenticates_legacy_and_current_validation_archives",
     ),
     "sounding-room-skills": (
         "conformance.test_panel_builder_live_connectors",

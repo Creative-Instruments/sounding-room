@@ -19,7 +19,7 @@ from outcome_data_prep.runtime_guard import (
 
 SCHEMA_VERSION = "outcome-prep-runtime-release-v2"
 REPOSITORY = "Creative-Instruments/sounding-room"
-RELEASE_VERSION = "2.3.0"
+RELEASE_VERSION = "2.3.1"
 
 
 def canonical_json_bytes(value: object) -> bytes:

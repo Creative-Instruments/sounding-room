@@ -510,7 +510,7 @@ if (authenticatedJobsEnvelope === undefined) {
           "schema_version",
         ])
         || manifest.schema_version !== "audience-panel-package-v2"
-        || !["1.0.0", "1.1.0"].includes(manifest.generator_version)
+        || !["1.0.0", "1.1.0", "1.2.0"].includes(manifest.generator_version)
         || !plainObject(manifest.files)
       ) {
         originFailure();
@@ -695,10 +695,10 @@ if (authenticatedJobsEnvelope === undefined) {
     ["scripts", "validate-workflow-v2-origin.py"],
   ];
   const semanticValidatorSha256 =
-    "8fa792ca49bc3ef59a1510e32caa41e7588229b4dc4fb85825dd51643485ba01";
+    "95eb4886cf38d07f2eb12cab0e1b60573a3f9611c882d2b53fd3b9d1c2d3537e";
   const semanticBundleFilename = "workflow-v2-semantic-bundle.b85";
   const semanticBundleSha256 =
-    "500e709488285360136af16994c63136a7a101dc5c740ed018e26bd49b17ab13";
+    "2c02f96586e2ad9281e77b8bde5a43ea4ba20d58817486eb2dadcd89dd83dcf9";
   const runtimeRoots = [];
   let runtimeRoot;
   try {

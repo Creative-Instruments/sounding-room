@@ -88,7 +88,7 @@ class ReleasePackageTests(unittest.TestCase):
         self.assertEqual(expected, sorted(file.relative_to(bundle).as_posix()
                                           for file in bundle.rglob("*") if file.is_file()))
         installed = json.loads(run(python, bundle / "conformance/ci_fast_validation.py", "verify-release-identity"))
-        self.assertEqual("2.3.0", installed["release_version"])
+        self.assertEqual("2.3.1", installed["release_version"])
         self.assertEqual(manifest["release_tree_sha256"], installed["release_tree_sha256"])
 
     def test_archive_is_deterministic_complete_and_uploadable(self) -> None:
@@ -103,7 +103,7 @@ class ReleasePackageTests(unittest.TestCase):
             )
 
             manifest = json.loads((ROOT / MODULE.MANIFEST_PATH).read_text(encoding="utf-8"))
-            self.assertEqual("2.3.0", manifest["release_version"])
+            self.assertEqual("2.3.1", manifest["release_version"])
             project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
             self.assertEqual(manifest["release_version"], project["version"])
             self.assertEqual(manifest["release_version"], __version__)

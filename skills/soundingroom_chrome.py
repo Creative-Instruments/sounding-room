@@ -38,6 +38,6 @@ def masthead(number: str, name: str) -> str:
         <div>SoundingRoom<small>by Creative Instruments</small></div>
       </div>
       <svg class="sr-wave" viewBox="0 0 660 100" preserveAspectRatio="none"
-           fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1">{curves}</svg>
+           fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.5">{curves}</svg>
       <div class="sr-unit">{escape(name)}</div>
     </div></div>'''

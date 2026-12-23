@@ -954,7 +954,7 @@ class ReportTests(FileCase):
         self.assertIn("&lt;/script&gt;&lt;script&gt;oops&lt;/script&gt;", body)
         self.assertEqual(body.count(gm.REMINDER), 1)
         self.assertIn("data:font/woff2;base64,", body)
-        self.assertIn("--line-strong: #93b4ff", body)
+        self.assertIn("--line-strong:#9C95AB", body)
         self.assertNotIn(gm.ENGINE_NATIVE, body)
         self.assertIn("Second wave vs. After response", body)
         self.assertIn('details class="report-key"', body)

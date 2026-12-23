@@ -66,7 +66,6 @@ h3 { font-size:1.375rem; line-height:1.25 }
 .fg-stimulus { max-width:72ch; padding-inline-start:1rem; border-inline-start:3px solid var(--line-strong); white-space:pre-wrap }
 .fg-list { max-width:80ch; margin:8px 0; padding-inline-start:20px }
 .fg-list li { margin:12px 0 }
-.fg-source,.fg-download { color:var(--rust); text-underline-offset:3px }
 .fg-key { margin:2rem 0 0; border-block-start:1px solid var(--line); padding-top:1rem }
 .fg-key summary { cursor:pointer; font-weight:600 }
 .fg-key p { max-width:78ch }
@@ -87,11 +86,11 @@ h3 { font-size:1.375rem; line-height:1.25 }
 .fg-history li { margin:12px 0 }
 .fg-share { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem }
 .fg-share meter { width:min(220px,100%); height:.8rem; appearance:none }
-.fg-share meter::-webkit-meter-optimum-value { background:var(--rust) }
+.fg-share meter::-webkit-meter-optimum-value { background:var(--violet) }
 .fg-downloads { max-width:65ch; padding:0 }
 .fg-downloads div { border-block-end:1px solid var(--line); padding:1rem 0 }
 .fg-downloads dd { margin:4px 0 0 }
-.fg-print { padding:.55rem .8rem; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer }
+.fg-print { padding:.55rem .8rem; border:1px solid var(--line-strong); border-radius:5px; font:inherit; cursor:pointer }
 @media(max-width:740px) {
   .sr-rail { min-height:68px }
   .fg-header { padding-block:12px 8px }

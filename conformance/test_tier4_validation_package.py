@@ -163,15 +163,16 @@ class Tier4ValidationPackageTests(unittest.TestCase):
             with zipfile.ZipFile(negative) as archive:
                 self.assertEqual(["panel-tier4-negative-result.json" if name == CLAIM_MEMBER else name for name in ARCHIVE_FILES], archive.namelist())
 
-    def test_authenticates_legacy_v1_and_current_v11_validation_archives(self):
+    def test_authenticates_legacy_and_current_validation_archives(self):
         assets = ROOT / "skills" / "audience-panel-builder" / "assets"
         legacy = assets / "panel-validation-report-template-v1.0.0.html"
+        previous = assets / "panel-validation-report-template-v1.1.0.html"
         self.assertEqual(
             hashlib.sha256(legacy.read_bytes()).hexdigest(),
             "709da39119948547ca2df6d8bfe204999d13ab2eb0721ae1e2ba3a9148f84ef2",
         )
         self.assertEqual(
-            hashlib.sha256((assets / "panel-validation-report-template.html").read_bytes()).hexdigest(),
+            hashlib.sha256(previous.read_bytes()).hexdigest(),
             "14a6e75389de3f37fbfa81680dc1a23e6e8e1c031ca3f4c1e423135a2b191386",
         )
         with tempfile.TemporaryDirectory() as temporary:
@@ -183,17 +184,22 @@ class Tier4ValidationPackageTests(unittest.TestCase):
                     panel_package_path=panel, output_dir=root / "legacy", generator_version="1.0.0",
                 ),
                 build_validation_package(
+                    inputs=self._inputs(root / "previous-input", panel, template_path=previous),
+                    panel_package_path=panel, output_dir=root / "previous", generator_version="1.1.0",
+                ),
+                build_validation_package(
                     inputs=self._inputs(root / "current-input", panel),
                     panel_package_path=panel, output_dir=root / "current",
                 ),
             )
             reports = []
-            for archive_path, version in zip(archives, ("1.0.0", "1.1.0")):
+            for archive_path, version in zip(archives, ("1.0.0", "1.1.0", "1.2.0"), strict=True):
                 with self.subTest(version=version), zipfile.ZipFile(archive_path) as archive:
                     self.assertEqual(validate_validation_package(archive_path)["status"], "valid")
                     self.assertEqual(json.loads(archive.read("package-manifest.json"))["generator_version"], version)
                     reports.append(archive.read("panel-validation-report.html"))
-            self.assertNotEqual(*reports)
+            self.assertEqual(len(set(reports)), 3)
+        self.assertIn(b"#240D68", reports[-1])
 
     def test_pii_tamper_and_no_clobber_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

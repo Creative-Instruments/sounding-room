@@ -300,6 +300,22 @@ class AudiencePackageTest(unittest.TestCase):
                     archive.writestr(name, members[name])
             with self.assertRaisesRegex(PackageValidationError, "unsupported generator_version"):
                 validate_package_archive(unknown)
+
+    def test_default_generator_uses_brand_palette_and_replays_previous_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            current = build_audience_package(self.brief, self.panel, root / "current")
+            previous = build_audience_package(
+                self.brief, self.panel, root / "previous", generator_version="1.1.0"
+            )
+            with zipfile.ZipFile(current.package_zip_path) as archive:
+                manifest = json.loads(archive.read("package-manifest.json"))
+                self.assertEqual(manifest["generator_version"], "1.2.0")
+                self.assertIn(b"--violet:#240D68", archive.read("audience-research-report.html"))
+            with zipfile.ZipFile(previous.package_zip_path) as archive:
+                self.assertIn(b"--paper:#f7f8fa", archive.read("audience-research-report.html"))
+            for package in (current, previous):
+                self.assertEqual(validate_package_archive(package.package_zip_path)["status"], "valid")
             with self.assertRaisesRegex(PackageValidationError, "unsupported generator_version"):
                 build_audience_package(self.brief, self.panel, root / "unsupported", generator_version="9.0.0")
 

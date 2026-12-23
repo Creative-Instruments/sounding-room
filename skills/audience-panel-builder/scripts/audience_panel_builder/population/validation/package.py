@@ -68,10 +68,11 @@ from audience_lab.audience_package_v3 import (  # noqa: E402
 
 
 VALIDATION_PACKAGE_VERSION = "audience-panel-validation-package-v1"
-VALIDATION_GENERATOR_VERSION = "1.1.0"
+VALIDATION_GENERATOR_VERSION = "1.2.0"
 _VALIDATION_REPORT_TEMPLATES = {
     "1.0.0": CANONICAL_REPORT_TEMPLATE.with_name("panel-validation-report-template-v1.0.0.html"),
-    "1.1.0": CANONICAL_REPORT_TEMPLATE,
+    "1.1.0": CANONICAL_REPORT_TEMPLATE.with_name("panel-validation-report-template-v1.1.0.html"),
+    "1.2.0": CANONICAL_REPORT_TEMPLATE,
 }
 SUPPORTED_VALIDATION_GENERATOR_VERSIONS = frozenset(_VALIDATION_REPORT_TEMPLATES)
 

@@ -383,14 +383,16 @@ class DashboardHTMLParser(HTMLParser):
         ]
 
 
-@lru_cache(maxsize=4)
-def _canonical_runtime_script_sha256(has_run_allocation: bool, has_tier4_validation: bool = False) -> str:
-    template_path = (
-        Path(__file__).resolve().parent.parent
-        / "assets"
-        / "dashboard-template.html"
-    )
-    template = template_path.read_text(encoding="utf-8")
+def _read_dashboard_template(legacy: bool) -> str:
+    name = "dashboard-template-v2.3.0.html" if legacy else "dashboard-template.html"
+    return (Path(__file__).resolve().parent.parent / "assets" / name).read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=8)
+def _canonical_runtime_script_sha256(
+    has_run_allocation: bool, has_tier4_validation: bool = False, *, legacy: bool = False
+) -> str:
+    template = _read_dashboard_template(legacy)
     if template.count(V3_ALLOCATION_SCRIPT_PLACEHOLDER) != 1 or template.count(TIER4_VALIDATION_SCRIPT_PLACEHOLDER) != 1:
         raise RuntimeError(
             "shipped dashboard template does not contain exactly one "
@@ -417,14 +419,14 @@ def _canonical_runtime_script_sha256(has_run_allocation: bool, has_tier4_validat
     return hashlib.sha256(runtime_bodies[0].encode("utf-8")).hexdigest()
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def _canonical_dashboard_shell(
     has_run_allocation: bool,
     has_tier4_validation: bool,
+    *,
+    legacy: bool = False,
 ) -> str:
-    assets_path = Path(__file__).resolve().parent.parent / "assets"
-    template_path = assets_path / "dashboard-template.html"
-    template = template_path.read_text(encoding="utf-8")
+    template = _read_dashboard_template(legacy)
     replacements = (
         (JSON_PAYLOAD_PLACEHOLDER, CANONICAL_PAYLOAD_SENTINEL),
         (V3_ALLOCATION_SECTION_PLACEHOLDER, V3_ALLOCATION_SECTION_HTML if has_run_allocation else ""),
@@ -441,6 +443,9 @@ def _canonical_dashboard_shell(
             )
         canonical = canonical.replace(placeholder, replacement, 1)
 
+    # The frozen template already contains the original masthead and stylesheet.
+    if legacy:
+        return canonical
     if canonical.count(BRAND_LOGO_PLACEHOLDER) != 1:
         raise RuntimeError(
             "shipped dashboard template does not contain exactly one "
@@ -2717,17 +2722,22 @@ def validate(path: Path, allow_placeholders: bool = False) -> list[str]:
                 + CANONICAL_PAYLOAD_SENTINEL
                 + html[payload_end:]
             )
+            legacy_shell = False
             try:
                 canonical_shell = _canonical_dashboard_shell(
                     has_run_allocation, has_tier4_validation
                 )
+                if normalized_html != canonical_shell:
+                    legacy_shell = normalized_html == _canonical_dashboard_shell(
+                        has_run_allocation, has_tier4_validation, legacy=True
+                    )
             except (OSError, RuntimeError, UnicodeDecodeError) as exc:
                 errors.append(
                     "Canonical dashboard shell cannot be derived from the "
                     f"shipped template and logo: {exc}."
                 )
             else:
-                if normalized_html != canonical_shell:
+                if normalized_html != canonical_shell and not legacy_shell:
                     errors.append(
                         "Dashboard does not match the canonical dashboard shell."
                     )
@@ -2845,7 +2855,7 @@ def validate(path: Path, allow_placeholders: bool = False) -> list[str]:
                 try:
                     expected_runtime_sha256 = (
                         _canonical_runtime_script_sha256(
-                            has_run_allocation, has_tier4_validation
+                            has_run_allocation, has_tier4_validation, legacy=legacy_shell
                         )
                     )
                 except (OSError, RuntimeError) as exc:

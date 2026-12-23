@@ -23,7 +23,7 @@ PREFLIGHT_SCHEMA_VERSION = "legacy-v2-workflow-semantic-preflight-v1"
 SEMANTIC_BUNDLE_SCHEMA_VERSION = "workflow-v2-semantic-bundle-v1"
 SEMANTIC_BUNDLE_FILENAME = "workflow-v2-semantic-bundle.b85"
 SEMANTIC_BUNDLE_SHA256 = (
-    "500e709488285360136af16994c63136a7a101dc5c740ed018e26bd49b17ab13"
+    "2c02f96586e2ad9281e77b8bde5a43ea4ba20d58817486eb2dadcd89dd83dcf9"
 )
 SEMANTIC_MANIFEST_FILENAME = "semantic-manifest.json"
 SEMANTIC_ENTRY_MODULE = "audience_lab.legacy_v2_origin"

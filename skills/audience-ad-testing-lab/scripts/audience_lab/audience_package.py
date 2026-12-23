@@ -24,8 +24,8 @@ from .audience_research import AudienceResearchValidationError, require_valid_au
 
 
 PACKAGE_SCHEMA_VERSION = "audience-panel-package-v2"
-DEFAULT_GENERATOR_VERSION = "1.1.0"
-SUPPORTED_GENERATOR_VERSIONS = frozenset({"1.0.0", "1.1.0"})
+DEFAULT_GENERATOR_VERSION = "1.2.0"
+SUPPORTED_GENERATOR_VERSIONS = frozenset({"1.0.0", "1.1.0", "1.2.0"})
 PACKAGE_FILES = (
     "persona-research-brief.json",
     "saved-audience-panel.json",
@@ -381,16 +381,102 @@ _REPORT_TEMPLATE_V1_1 = _FIRST_STUDIO_TEMPLATE.replace(
 _STUDIO_TEMPLATE_SHA256 = "bb982e8e9b5a307c93761eff9b5a34f1534c2f258c2732ea3b8f72d8e8a21c62"
 
 
+# The 1.2.0 template is embedded for sealed, Python-only archive validation.
+_REPORT_TEMPLATE_V1_2 = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundingRoom — Audience Research Report</title>
+<style>
+/* Static archive edition. These validators exclude SVG and font URLs. */
+:root{color-scheme:light;--paper:#F9F7F0;--surface:#FFFFFF;--ink:#140B2E;--violet:#240D68;--line:#D5D0DC;--line-strong:#9C95AB;--slate:#5E5670;--label:#D000AD;--fuchsia:#F000C8;--lime:#ADF12A;--positive:#3F5C0A;--positive-tint:#E9FBC8;--caution:#5F5039;--surface-muted:#F1EBE1;--frame:min(1080px,92vw)}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:17px/1.58 "Public Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.sr-band{background:var(--violet);color:var(--paper);print-color-adjust:exact}
+.sr-rail,main,body>header{width:var(--frame);margin:auto}
+.sr-rail,.sr-mark,.sr-unit{display:flex;align-items:center}
+.sr-rail{justify-content:space-between;min-height:96px;gap:16px;font-size:16px;font-weight:600}
+.sr-sign{margin-right:auto;font-size:25px;letter-spacing:-.015em;line-height:1}
+.sr-sign small{display:block;font:400 13px/1 Arial,sans-serif;letter-spacing:0;margin-top:8px;color:var(--paper)}
+.sr-unit b{font:600 14px Arial,sans-serif;color:var(--lime);padding-right:16px;border-right:1px solid var(--line-strong);margin-right:16px}
+.sr-mark{gap:4px}
+.sr-mark i{background:var(--lime);border-radius:2px;width:4px;height:10px}
+.sr-mark i:nth-child(2){height:24px}
+.sr-mark i:nth-child(3){height:44px}
+.sr-mark i:nth-child(4){height:20px}
+.sr-mark i:nth-child(5){height:34px}
+main{padding:28px 0 64px}
+header{padding:28px 0 8px}
+.synthetic-label{color:var(--slate);font-size:.94rem}
+h1,h2,h3{color:var(--violet)}
+h1,h2{font:400 clamp(2.25rem,5vw,4rem)/1.05 "DM Serif Display",Georgia,serif;letter-spacing:-.015em;margin:12px 0;text-wrap:balance}
+h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 16px}
+h3,h4{margin-bottom:8px}
+header>p:first-child,main>p:first-child,.eyebrow{font:600 .875rem/1.5 Arial,sans-serif;text-transform:uppercase;letter-spacing:.055em;color:var(--label)}
+section{border-top:1px solid var(--line);padding:32px 0 20px}
+p,li{max-width:78ch}
+a{color:var(--violet);text-decoration:underline var(--fuchsia) 2px;text-underline-offset:3px}
+a:hover{color:var(--label)}
+:focus-visible{outline:3px solid var(--label);outline-offset:2px}
+.status strong,.notice,.state,pre{background:var(--surface-muted);color:var(--ink);padding:16px 20px;display:block;border-radius:3px}
+.status-approved strong{background:var(--positive-tint);color:var(--positive)}
+.status-dogfood strong,.state{background:var(--surface-muted);color:var(--caution)}
+pre{white-space:pre-wrap;overflow-wrap:break-word;background:var(--surface-muted)}
+dl{display:grid;grid-template-columns:minmax(150px,1fr) 3fr;gap:12px 24px}
+dt{font-weight:600}dd{margin:0}
+table{display:block;overflow-x:auto;width:100%;border-collapse:collapse;overflow-wrap:normal}
+th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line);min-width:8rem}
+th{background:var(--surface-muted);color:var(--slate)}
+.meta,.empty{color:var(--slate);font-size:.94rem}
+.insight,.segment,.mindset{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:20px;margin-top:16px}
+.trait-grid,.coverage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.coverage-grid div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
+.coverage-grid span{color:var(--slate)}
+@media(max-width:700px){
+  .sr-rail{gap:8px;min-height:82px;font-size:13px}
+  .sr-sign{font-size:20px}.sr-sign small{font-size:12px}
+  .sr-mark{gap:4px}.sr-mark i{width:3px}
+  .sr-unit{display:block;text-align:right;line-height:1.3}.sr-unit b{display:block;border:none;padding:0;margin:0 0 4px}
+  .trait-grid,.coverage-grid,dl{grid-template-columns:1fr}
+  dt{margin-top:8px}header,main{padding-top:16px}
+}
+@media print{
+  :root{--paper:white;--frame:100%}
+  body{font-size:10pt}.sr-rail{padding-inline:16px;min-height:70px}
+  h1{font-size:30pt}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}
+  table{display:table;table-layout:fixed;overflow-wrap:break-word;font-size:8pt}td,th{min-width:0;padding:4px}
+}
+</style>
+</head>
+<body>
+<div class="sr-band"><div class="sr-rail">
+  <div class="sr-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="sr-sign">SoundingRoom<small>by Creative Instruments</small></div>
+  <div class="sr-unit">Audience Panel Builder</div>
+</div></div>
+
+{{REPORT_BODY}}
+</body>
+</html>
+"""
+
+_REPORT_TEMPLATES = {
+    "1.0.0": _REPORT_TEMPLATE_V1,
+    "1.1.0": _REPORT_TEMPLATE_V1_1,
+    "1.2.0": _REPORT_TEMPLATE_V1_2,
+}
+
 def _report_bytes(
     brief: Mapping[str, Any], panel: Mapping[str, Any], generator_version: str, *, use_asset: bool, studio_revision: int = 2
 ) -> bytes:
     # Existing archives must reproduce the original bytes even after a design change.
-    template = _REPORT_TEMPLATE_V1_1 if generator_version == "1.1.0" else _REPORT_TEMPLATE_V1
+    template = _REPORT_TEMPLATES[generator_version]
     if use_asset:
         asset = _template_path().read_text(encoding="utf-8")
         _validate_report_html(asset)
-        if asset != _REPORT_TEMPLATE_V1_1:
-            raise PackageValidationError("generator 1.1.0 template does not match the embedded template")
+        if generator_version == "1.2.0" and asset != template:
+            raise PackageValidationError("generator 1.2.0 template does not match the embedded template")
     if generator_version == "1.1.0" and hashlib.sha256(template.encode("utf-8")).hexdigest() != _STUDIO_TEMPLATE_SHA256:
         raise PackageValidationError("generator 1.1.0 template does not match the embedded template")
     if template.count("{{REPORT_BODY}}") != 1:
@@ -398,8 +484,8 @@ def _report_bytes(
     body = _report_body_v1(brief, panel)
     if generator_version == "1.1.0" and studio_revision == 0:
         template = _PREVIOUS_REPORT_TEMPLATE_V1_1
-    elif generator_version == "1.1.0":
-        if studio_revision == 1:
+    elif generator_version != "1.0.0":
+        if generator_version == "1.1.0" and studio_revision == 1:
             template = _FIRST_STUDIO_TEMPLATE
         body = body.replace('<p class="eyebrow">Ad Testing Lab</p>', "", 1)
         exclusions = brief["target_audience"]["exclusions"]

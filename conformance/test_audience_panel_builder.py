@@ -891,8 +891,8 @@ class AudiencePanelBuilderTests(unittest.TestCase):
         self.assertIn("## Research Sources", summary)
         self.assertIn("Who this panel represents", html)
         self.assertIn("Full panel record", html)
-        self.assertIn("--ip-blue:#4A63F5", html)
-        self.assertIn("--ip-mint:#CCFBF1", html)
+        self.assertIn("--violet:#240D68", html)
+        self.assertIn("--positive-tint:#E9FBC8", html)
         self.assertIn("font:17px/1.62", html)
         for source in approved_brief["evidence_sources"]:
             self.assertIn(

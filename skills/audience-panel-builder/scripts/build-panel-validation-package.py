@@ -11,6 +11,8 @@ CURRENT = Path(__file__).resolve().parent
 sys.path.insert(0, str(CURRENT))
 
 from audience_panel_builder.population.validation.package import (  # noqa: E402
+    SUPPORTED_VALIDATION_GENERATOR_VERSIONS,
+    VALIDATION_GENERATOR_VERSION,
     ValidationPackageError,
     build_validation_package,
 )
@@ -27,6 +29,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--authority-registry", required=True, type=Path)
     parser.add_argument("--authority-secret-file", required=True, type=Path)
+    parser.add_argument(
+        "--generator-version", choices=sorted(SUPPORTED_VALIDATION_GENERATOR_VERSIONS),
+        default=VALIDATION_GENERATOR_VERSION,
+        help="Match the generator version to the template used for the input report.",
+    )
     args = parser.parse_args(argv)
     try:
         if not args.inputs_dir.is_dir() or args.inputs_dir.is_symlink():
@@ -43,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             panel_package_path=args.panel_package,
             output_dir=args.output_dir,
             authority_registry=registry,
+            generator_version=args.generator_version,
         )
     except (ValidationPackageError, OSError, ValueError) as exc:
         print(str(exc), file=sys.stderr)

@@ -883,7 +883,7 @@ class RuntimeReleaseManifestTests(unittest.TestCase):
             "Creative-Instruments/sounding-room",
             first["repository"],
         )
-        self.assertEqual("2.3.0", first["release_version"])
+        self.assertEqual("2.3.1", first["release_version"])
         identity = {
             key: first[key]
             for key in (
@@ -958,7 +958,7 @@ class RuntimeReleaseManifestTests(unittest.TestCase):
             release_manifest=manifest,
             operation="import_results",
         )
-        self.assertEqual("2.3.0", identity.release_version)
+        self.assertEqual("2.3.1", identity.release_version)
 
         portable = Path(self.temporary_directory.name) / "portable"
         for relative in manifest["files"]:

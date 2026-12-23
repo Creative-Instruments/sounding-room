@@ -48,8 +48,9 @@ STYLES = """
 .voice-card h4 { margin-top: 16px; }
 .voice-card .ratings { margin-bottom: 0; }
 .critique-badge, .score-badge { border:1px solid var(--line);border-radius:4px;padding:.1rem .4rem;font-size:var(--small);display:inline-block }
-.critique-badge.critical { color:var(--crimson) }
-.critique-badge.supportive { color:var(--sage) }
+.critique-badge.critical { color:var(--negative); background:var(--negative-tint); border-color:transparent }
+.critique-badge.supportive { color:var(--positive); background:var(--positive-tint); border-color:transparent }
+.critique-badge.mixed { color:var(--caution); background:var(--surface-muted); border-color:transparent }
 .executive-verdict { font-size:1.125rem;margin-bottom:1rem }
 .download-actions { display:flex;gap:.75rem;flex-wrap:wrap }
 @media print {

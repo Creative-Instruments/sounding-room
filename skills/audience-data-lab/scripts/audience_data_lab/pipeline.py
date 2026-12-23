@@ -921,7 +921,7 @@ body main {{max-width:1060px;padding:48px 0}}
 .grid {{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:36px 0}}
 .card strong {{display:inline-block;font:600 .85rem/1.5 var(--sans);color:var(--slate);margin-bottom:8px}}
 .card {{font-size:1.4rem}}
-.status {{font-weight:700;color:var(--sage)}}
+.status {{font-weight:700;color:var(--violet)}}
 table {{width:100%;border-collapse:collapse}}
 th,td {{text-align:left;padding:12px;border-bottom:1px solid var(--line)}}
 pre {{background:var(--surface-muted);padding:1.5rem}}

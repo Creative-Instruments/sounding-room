@@ -863,7 +863,11 @@ class V3FrozenProfileDispatchTests(unittest.TestCase):
     def test_workflow_accepts_real_independent_v2_producer_evidence(
         self,
     ) -> None:
-        for version, options in (("1.0.0", {"generator_version": "1.0.0"}), ("1.1.0", {})):
+        for version, options in (
+            ("1.0.0", {"generator_version": "1.0.0"}),
+            ("1.1.0", {"generator_version": "1.1.0"}),
+            ("1.2.0", {}),
+        ):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
                 prepared = _prepare_honest_v2_producer_evidence(Path(temporary), package_options=options)
                 directory = prepared["evidence_directory"]

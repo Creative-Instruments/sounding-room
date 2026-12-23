@@ -53,13 +53,14 @@ LEGACY_DASHBOARD_SHA256 = {
 
 
 def render_fixture_dashboard(
-    run_dir: Path = FIXTURE, include_saliency: bool = False
+    run_dir: Path = FIXTURE, include_saliency: bool = False, *,
+    template_name: str = "dashboard-template.html",
 ) -> str:
     with tempfile.TemporaryDirectory() as temp_dir:
         output = Path(temp_dir) / "dashboard.html"
         render_dashboard(
             run_dir=run_dir,
-            template_path=SKILL_ROOT / "assets" / "dashboard-template.html",
+            template_path=SKILL_ROOT / "assets" / template_name,
             output_path=output,
             include_saliency=include_saliency,
         )
@@ -141,11 +142,13 @@ def _decode_test_data_url(value: str) -> tuple[bytes, str]:
     return base64.b64decode(encoded), metadata[5:].split(";", 1)[0]
 
 
-def attach_research_backed_audience(run_dir: Path) -> None:
+def attach_research_backed_audience(run_dir: Path, **package_options: str) -> None:
     fixtures = ROOT / "conformance" / "fixtures" / "audience-research"
     brief = read_json(fixtures / "approved-brief.json")
     panel = read_json(fixtures / "approved-panel.json")
-    package = build_audience_package(brief, panel, run_dir.parent / "audience-package")
+    package = build_audience_package(
+        brief, panel, run_dir.parent / "audience-package", **package_options
+    )
     scope = {
         key: deepcopy(panel["audience_scope"][key])
         for key in ("audience", "market", "geography", "category", "buying_context", "exclusions")
@@ -1871,14 +1874,19 @@ class DashboardV3AllocationTests(unittest.TestCase):
         self.assertNotIn("innerHTML", V3_ALLOCATION_SCRIPT)
 
     def test_legacy_v1_and_v2_render_bytes_remain_exact(self) -> None:
-        v1_partial = render_fixture_dashboard(FIXTURE).encode("utf-8")
-        v1_complete = render_fixture_dashboard(COPY_ONLY_FIXTURE).encode(
+        frozen_template = "dashboard-template-v2.3.0.html"
+        v1_partial = render_fixture_dashboard(FIXTURE, template_name=frozen_template).encode("utf-8")
+        v1_complete = render_fixture_dashboard(COPY_ONLY_FIXTURE, template_name=frozen_template).encode(
             "utf-8"
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             run_dir = copy_fixture(Path(temp_dir), COPY_ONLY_FIXTURE)
-            attach_research_backed_audience(run_dir)
-            v2_complete = render_fixture_dashboard(run_dir).encode("utf-8")
+            attach_research_backed_audience(run_dir, generator_version="1.1.0")
+            v2_complete = render_fixture_dashboard(run_dir, template_name=frozen_template).encode("utf-8")
+            standalone = Path(temp_dir) / "legacy.html"
+            standalone.write_bytes(v2_complete)
+            result = validator_result(standalone)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(
             LEGACY_DASHBOARD_SHA256["v1_partial"],
             hashlib.sha256(v1_partial).hexdigest(),
@@ -2223,9 +2231,9 @@ class DashboardContractTests(unittest.TestCase):
         ]
         undersized = [size for size in sizes if size < 0.75]
         self.assertEqual([], undersized)
-        self.assertIn("--text-muted: #67677c;", html)
-        self.assertIn(".study-meta dt { color: #b7b7c5; }", html)
-        self.assertIn("color: #c2c2cf;", html)
+        self.assertIn("--text-muted:var(--slate)", html)
+        self.assertIn("body .study-meta dt {color:var(--slate)}", html)
+        self.assertIn("--slate:#5E5670", html)
 
     def test_navigation_preserves_full_width_canvas_without_decorative_bar_accents(self):
         html = render_fixture_dashboard()
@@ -2410,7 +2418,7 @@ class DashboardContractTests(unittest.TestCase):
         self.assertIn("left: 14rem;", html)
         self.assertIn(".response-table th:nth-child(1),", html)
         self.assertIn(".response-table td:nth-child(2) {", html)
-        self.assertIn("box-shadow: 10px 0 14px -14px rgba(17, 17, 17, 0.42);", html)
+        self.assertIn("box-shadow: 10px 0 14px -14px rgb(20 11 46 / 0.42);", html)
         self.assertIn("#screening-table .table-thumb { width: 3rem; }", html)
         self.assertIn("width: 13rem;", html)
         self.assertIn("isolation: isolate;", html)
@@ -2600,10 +2608,10 @@ class DashboardContractTests(unittest.TestCase):
             "summary-first-round",
         ):
             self.assertIn(f'id="{surface_id}"', html)
-        self.assertIn("--royal: #4f46e5;", html)
-        self.assertIn("--signal: #ccfbf1;", html)
-        self.assertIn("--trust: #ccfbf1;", html)
-        self.assertIn("--trust-strong: #101014;", html)
+        self.assertIn("--royal:var(--violet)", html)
+        self.assertIn("--signal:var(--positive-tint)", html)
+        self.assertIn("--trust:var(--surface-muted)", html)
+        self.assertIn("--trust-strong:var(--positive)", html)
         self.assertNotIn("#0f766e", html.lower())
         self.assertNotIn("#dfff6b", html.lower())
         self.assertIn("grid-template-columns: repeat(12, minmax(0, 1fr));", html)
@@ -2672,11 +2680,11 @@ class DashboardContractTests(unittest.TestCase):
         self.assertNotIn("__SOUNDINGROOM_MASTHEAD__", html)
         self.assertNotIn("__SOUNDINGROOM_STYLES__", html)
         self.assertNotIn("InnovAItion Partners", html)
-        self.assertIn("--ledger-ink: #111111;", html)
-        self.assertIn("--paper-blue: #ffffff;", html)
-        self.assertIn("--valid-teal: #0000ee;", html)
-        self.assertIn("--surface-muted: #f1f4ff;", html)
-        self.assertIn("--line-strong: #93b4ff;", html)
+        self.assertIn("--ink:#140B2E", html)
+        self.assertIn("--paper:#F9F7F0", html)
+        self.assertIn("--violet:#240D68", html)
+        self.assertIn("--surface-muted:#F1EBE1", html)
+        self.assertIn("--line-strong:#9C95AB", html)
 
     def test_response_filters_cover_every_required_dimension(self):
         html = render_fixture_dashboard()
