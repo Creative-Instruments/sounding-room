@@ -48,10 +48,10 @@ from content_simulator_lib import (  # noqa: E402
 )
 
 POLARITY_SHADES: dict[str, tuple[str, ...]] = {
-    "primary_goal": ("#240D68", "#6A55AE", "#A99BD6"),
-    "positive": ("#6F9F12", "#3F5C0A", "#ADF12A"),
-    "neutral": ("#96825F", "#C9B79D"),
-    "negative": ("#D000AD", "#A00085", "#F87FE1"),
+    "primary_goal": ("#240D68", "#6A55AE", "#8068BD"),
+    "positive": ("#6F9F12", "#3F5C0A", "#5B7A14"),
+    "neutral": ("#96825F", "#796643"),
+    "negative": ("#D000AD", "#A00085", "#B33B9F"),
 }
 
 
@@ -126,7 +126,7 @@ def _assign_action_colors(actions: Sequence[Mapping[str, Any]]) -> dict[str, str
     colors: dict[str, str] = {}
     for action in actions:
         pol = str(action.get("polarity", "neutral"))
-        palette = POLARITY_SHADES.get(pol, ("#9C95AB",))
+        palette = POLARITY_SHADES.get(pol, ("#5E5670",))
         idx = buckets.get(pol, 0)
         colors[action["id"]] = palette[idx % len(palette)]
         buckets[pol] = idx + 1
@@ -141,24 +141,35 @@ def _render_stacked_svg_bar(
     """Render an accessible inline SVG stacked 100% bar chart."""
     x = 0.0
     rects: list[str] = []
+    dividers: list[str] = []
+    previous_width = 0.0
     for item in distribution:
         share = float(item.get("share", 0.0))
         if share <= 0:
             continue
-        w = max(share * 100.0, 0.4)
-        color = action_colors.get(item["id"], "#9C95AB")
+        width = share * 100.0
+        w = max(width, 0.4)
+        if rects:
+            # Leave at least half of each segment visible between its two dividers.
+            divider_width = min(0.5, previous_width / 2, width / 2)
+            dividers.append(
+                f'<line x1="{x:.2f}" x2="{x:.2f}" y1="0" y2="24" stroke-width="{divider_width:.4f}"/>'
+            )
+        color = action_colors.get(item["id"], "#5E5670")
         title_txt = _esc(f"{item['label']}: {item['pct']:.1f}% ({item['count']})")
         rects.append(
             f'<rect x="{x:.2f}" y="0" width="{w:.2f}" height="24" fill="{_esc(color)}">'
             f"<title>{title_txt}</title></rect>"
         )
-        x += share * 100.0
+        x += width
+        previous_width = width
     if not rects:
         rects.append('<rect x="0" y="0" width="100" height="24" fill="#D5D0DC"></rect>')
     return (
         f'<svg class="stacked-bar-svg" viewBox="0 0 100 24" preserveAspectRatio="none" '
         f'role="img" aria-label="{_esc(aria_label)}">'
         + "".join(rects)
+        + "".join(dividers)
         + "</svg>"
     )
 
@@ -1320,7 +1331,7 @@ def render_simulation_html(
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%2393b4ff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23240D68'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ADF12A'/%3E%3C/svg%3E">
   <title>SoundingRoom · Content Simulator — {_esc(results['title'])}</title>
   <style>
     :root {{
@@ -1730,6 +1741,7 @@ def render_simulation_html(
     body .study-meta dt {{font: 600 var(--small)/1.5 var(--sans)}}
     body .decision-q {{font-size:1.12rem}}
     body .stacked-bar-svg {{border-radius:2px}}
+    .stacked-bar-svg line {{stroke:var(--surface)}}
     .tab-panel > *, .variant-grid > * {{min-width:0}}
     .attention-legend {{display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; font-size:var(--small)}}
     .driver-table thead th {{white-space:normal}}
