@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from copy import deepcopy
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -66,7 +65,7 @@ EXPECTED_PROTECTED_PRE_C1_SHA256 = {
     "retry_decisions": "f3ee2c7ce53f9de798c537bd6eae43c545bc52f1ce7f2ec9cdbf9fe83030976c",
     "complete_exposure_scores": "0d09f97de44254c4419f2b24fcd11e997333b7a11cfc2c8de54cd2d1afbbd2c2",
     "maxdiff_results": "ab17525b481fd6c7dccb03a9095cde89cc4cfe56088934f033171409094413d1",
-    "pairwise_results": "27355f53487bcd1456d459fcbeccd40977c82322dc6f68f2e2880fa2ff5dd254",
+    "pairwise_results": "1a01c8ad1bb69fc885e75efc81b484aa3316263b922c8484b0df8291f5f988d9",
     "finalist_summaries": "6bff1388fb0e286451cb29d550c856ed33bd83afb65d574d372be22dccc89bd1",
     "verbatim_extraction": "b03f32502d699e5ffea9efffd82184f5bbc72c5f2f358e81def560c99cbf6bf1",
 }
@@ -658,7 +657,7 @@ class Tier4ValidationGoldenPathTests(unittest.TestCase):
         from conformance.test_audience_package import AudiencePackageTest
         from conformance.test_population_runtime_golden_paths import (
             PopulationRuntimeGoldenPathTests,
-            canonical_bytes,
+            protected_snapshot_hashes,
         )
         with tempfile.TemporaryDirectory() as temporary:
             harness = AudiencePackageTest()
@@ -688,12 +687,7 @@ class Tier4ValidationGoldenPathTests(unittest.TestCase):
         self.assertEqual(["V4", "V5", "V6"], list(snapshots["pairwise_results"]["ranked_ids"]))
         self.assertEqual(
             EXPECTED_PROTECTED_PRE_C1_SHA256,
-            {
-                name: hashlib.sha256(
-                    value if isinstance(value, bytes) else canonical_bytes(value),
-                ).hexdigest()
-                for name, value in snapshots.items()
-            },
+            protected_snapshot_hashes(snapshots),
         )
         self.assertEqual(EXPECTED_MAXIMUM_CAPACITY, PROTECTED_MAXIMUM_CAPACITY)
         self.assertEqual(EXPECTED_MAXIMUM_CAPACITY_SHA256, PROTECTED_MAXIMUM_SHA256)

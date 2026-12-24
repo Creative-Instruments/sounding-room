@@ -148,7 +148,7 @@ EXPECTED_TEST_COUNTS = {
     "outcome-release": 361,
     "calibration-engine-and-evaluation": 183,
     "calibration-contracts-and-lifecycle": 86,
-    "documentation-and-methods": 814,
+    "documentation-and-methods": 815,
     "task9-runtime": 81,
     "tier4-review": 139,
     "tier4-library": 70,

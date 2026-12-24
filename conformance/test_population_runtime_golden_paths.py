@@ -78,7 +78,7 @@ PROTECTED_PRE_B2_SHA256 = {
         "ab17525b481fd6c7dccb03a9095cde89cc4cfe56088934f033171409094413d1"
     ),
     "pairwise_results": (
-        "27355f53487bcd1456d459fcbeccd40977c82322dc6f68f2e2880fa2ff5dd254"
+        "1a01c8ad1bb69fc885e75efc81b484aa3316263b922c8484b0df8291f5f988d9"
     ),
     "finalist_summaries": (
         "6bff1388fb0e286451cb29d550c856ed33bd83afb65d574d372be22dccc89bd1"
@@ -111,6 +111,30 @@ def canonical_bytes(value: object) -> bytes:
         )
         + "\n"
     ).encode("utf-8")
+
+
+def protected_snapshot_hashes(snapshots: dict[str, object]) -> dict[str, str]:
+    pairwise = snapshots["pairwise_results"]
+    if not isinstance(pairwise, dict):
+        raise TypeError("pairwise_results must be a fit dictionary")
+    # SLSQP's floating-point diagnostics can differ at the last digits across
+    # platforms with the same NumPy and SciPy versions. Hash the fit at 12
+    # decimal places while keeping its rank, metadata, and other snapshots exact.
+    pairwise = {
+        **pairwise,
+        "loss": round(pairwise["loss"], 12),
+        "projected_gradient_norm": round(pairwise["projected_gradient_norm"], 12),
+        "utilities": {
+            candidate: round(utility, 12)
+            for candidate, utility in pairwise["utilities"].items()
+        },
+    }
+    return {
+        name: hashlib.sha256(
+            value if isinstance(value, bytes) else canonical_bytes(value)
+        ).hexdigest()
+        for name, value in {**snapshots, "pairwise_results": pairwise}.items()
+    }
 
 
 class PopulationRuntimeGoldenPathTests(unittest.TestCase):
@@ -1554,14 +1578,7 @@ class PopulationRuntimeGoldenPathTests(unittest.TestCase):
         self.assertEqual(["V4", "V5", "V6"], list(snapshots["pairwise_results"]["ranked_ids"]))
         self.assertEqual(
             PROTECTED_PRE_B2_SHA256,
-            {
-                name: hashlib.sha256(
-                    value
-                    if isinstance(value, bytes)
-                    else canonical_bytes(value)
-                ).hexdigest()
-                for name, value in snapshots.items()
-            },
+            protected_snapshot_hashes(snapshots),
         )
 
     def test_complete_exposure_keeps_boundary_not_applicable(self) -> None:

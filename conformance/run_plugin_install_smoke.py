@@ -280,6 +280,7 @@ def smoke_gemini(plugin_root: Path) -> None:
         env = {
             **os.environ,
             "GEMINI_CLI_HOME": str(config),
+            "GEMINI_FORCE_FILE_STORAGE": "true",
             "GEMINI_CLI_TRUST_WORKSPACE": "true",
             "NO_COLOR": "1",
         }
